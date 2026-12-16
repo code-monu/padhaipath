@@ -143,47 +143,11 @@ export function LearnWorkspace({
   }, [activeCourse?.id, activeLectureIdx, medium]);
 
   async function fetchDirectYouTubeResults(query: string): Promise<YouTubeSearchResult[]> {
-    const env =
-      typeof import.meta !== 'undefined' && import.meta.env
-        ? (import.meta.env as Record<string, string | undefined>)
-        : {};
-    const apiKey = (env.VITE_YOUTUBE_API_KEY || env.VITE_GEMINI_API_KEY || '').trim();
-    if (!apiKey) return [];
-
     try {
-      const apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&videoEmbeddable=true&q=${encodeURIComponent(
-        query
-      )}&key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(apiUrl);
+      const res = await fetch(`/api/youtube-search?q=${encodeURIComponent(query)}`);
       if (!res.ok) return [];
-      const data = (await res.json()) as {
-        items?: Array<{
-          id?: { videoId?: string };
-          snippet?: {
-            title?: string;
-            channelTitle?: string;
-            thumbnails?: { medium?: { url?: string }; default?: { url?: string } };
-          };
-        }>;
-      };
-      if (!Array.isArray(data.items)) return [];
-      return data.items
-        .map((item): YouTubeSearchResult | null => {
-          const videoId = item.id?.videoId;
-          const title = item.snippet?.title;
-          if (!videoId || !title) return null;
-          return {
-            videoId,
-            title,
-            channel: item.snippet?.channelTitle || 'YouTube',
-            duration: 'Lecture',
-            thumbnail:
-              item.snippet?.thumbnails?.medium?.url ||
-              item.snippet?.thumbnails?.default?.url ||
-              `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
-          };
-        })
-        .filter((x): x is YouTubeSearchResult => x !== null);
+      const data = (await res.json()) as { results?: YouTubeSearchResult[] };
+      return Array.isArray(data.results) ? data.results : [];
     } catch {
       return [];
     }
