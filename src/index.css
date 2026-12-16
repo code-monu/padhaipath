@@ -41,7 +41,12 @@
 }
 
 @media print {
+  @page {
+    margin: 12mm;
+  }
+
   header,
+  nav,
   .no-print {
     display: none !important;
   }
@@ -49,6 +54,14 @@
   body {
     background: #ffffff !important;
     color: #0f172a !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
   }
 
   .print-only-area {

@@ -29,6 +29,8 @@ import {
   findMatchingCourses,
 } from '../data/curriculum.ts';
 import { LATEST_EXAM_ALERTS } from '../data/examAlerts.ts';
+import { TODAY_CURRENT_AFFAIRS, TODAY_DAILY_VOCAB } from '../data/dailyBriefing.ts';
+import { useLocalStorage } from '../hooks/useLocalStorage.ts';
 import type {
   CourseItem,
   FavoritePlaylist,
@@ -80,6 +82,11 @@ export function LearnWorkspace({
   const [showSimpleExample, setShowSimpleExample] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [showHomeMistakes, setShowHomeMistakes] = useState(false);
+  const [briefingTab, setBriefingTab] = useState<'affairs' | 'vocab'>('affairs');
+  const [briefingReadDate, setBriefingReadDate] = useLocalStorage<string>(
+    'padhaipath_daily_briefing_date',
+    ''
+  );
 
   // Teacher playlist search controls inside video workspace
   const [playlistInput, setPlaylistInput] = useState('');
@@ -449,7 +456,7 @@ export function LearnWorkspace({
         </div>
 
         {/* Under-Video Learning Panel */}
-        <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <section className="rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900 print:border-0 print:bg-white">
           <div className="flex flex-wrap items-center gap-1 border-b border-slate-200 px-4 pt-3 dark:border-slate-800 no-print">
             {(
               [
@@ -646,6 +653,7 @@ export function LearnWorkspace({
 
             {videoTab === 'doubt' && (
               <DoubtChat
+                key={`${activeCourse.id}-${lecture.id}`}
                 courseTitle={activeCourse.title[medium]}
                 lectureTitle={lecture.title[medium]}
                 medium={medium}
@@ -654,6 +662,7 @@ export function LearnWorkspace({
 
             {videoTab === 'quiz' && (
               <QuizAndCertificate
+                key={activeCourse.id}
                 course={activeCourse}
                 medium={medium}
                 studentName={studentName}
@@ -672,11 +681,150 @@ export function LearnWorkspace({
 
   // ================= CLEAN HOME SCREEN =================
   const unmasteredCount = mistakes.filter((m) => !m.mastered).length;
+  const nowDate = new Date();
+  const todayKey = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(nowDate.getDate()).padStart(2, '0')}`;
+  const isBriefingDoneToday = briefingReadDate === todayKey;
+
+  const briefingAudioText =
+    briefingTab === 'affairs'
+      ? TODAY_CURRENT_AFFAIRS.map(
+          (item) => `${item.headline[medium]} ${item.examPoint[medium]}`
+        ).join('. ')
+      : TODAY_DAILY_VOCAB.map(
+          (v) => `${v.word[medium]}. ${v.meaning[medium]}. ${v.usage[medium]}`
+        ).join('. ');
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
+      {/* Compact Today's 5-Min Current Affairs & Daily Vocab Card */}
+      <section className="rounded-2xl border border-indigo-200 bg-white p-4 sm:p-5 dark:border-indigo-900/60 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-sm sm:text-base font-bold text-[#312e81] dark:text-white">
+              📅{' '}
+              {medium === 'hi'
+                ? 'आज के 5-मिनट करंट अफेयर्स व डेली वोकैब'
+                : "Today's 5-Min Current Affairs & Daily Vocab"}
+            </h2>
+            <span className="text-[11px] font-mono-tabular font-semibold text-[#10b981]">
+              {nowDate.toLocaleDateString(medium === 'hi' ? 'hi-IN' : 'en-IN', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+              })}
+            </span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 dark:border-slate-800 dark:bg-slate-950">
+              <button
+                type="button"
+                onClick={() => setBriefingTab('affairs')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
+                  briefingTab === 'affairs'
+                    ? 'bg-[#312e81] text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {medium === 'hi' ? 'करंट अफेयर्स' : 'Current Affairs'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setBriefingTab('vocab')}
+                className={`rounded-md px-2.5 py-1 text-xs font-semibold cursor-pointer transition-colors ${
+                  briefingTab === 'vocab'
+                    ? 'bg-[#312e81] text-white'
+                    : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+                }`}
+              >
+                {medium === 'hi' ? 'डेली वोकैब' : 'Daily Vocab'}
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleAudioToggle(briefingAudioText)}
+              className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer"
+            >
+              {isSpeaking ? <Square className="h-3 w-3" /> : <Volume2 className="h-3.5 w-3.5" />}
+              <span className="hidden sm:inline">
+                {isSpeaking
+                  ? medium === 'hi' ? 'रोकें' : 'Stop'
+                  : medium === 'hi' ? 'सुनें' : 'Listen'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setBriefingReadDate(isBriefingDoneToday ? '' : todayKey)}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                isBriefingDoneToday
+                  ? 'bg-[#10b981] text-white'
+                  : 'border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+              }`}
+            >
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>
+                {isBriefingDoneToday
+                  ? medium === 'hi' ? 'आज पढ़ा ✓' : 'Done Today ✓'
+                  : medium === 'hi' ? 'पढ़ लिया चिह्नित करें' : 'Mark Read'}
+              </span>
+            </button>
+          </div>
+        </div>
+
+        {briefingTab === 'affairs' ? (
+          <div className="mt-3.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            {TODAY_CURRENT_AFFAIRS.map((item) => (
+              <div
+                key={item.id}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <p className="text-[11px] font-bold uppercase tracking-wide text-[#10b981]">
+                  {item.tag[medium]}
+                </p>
+                <p className="mt-1 text-xs font-semibold leading-snug text-slate-900 dark:text-white">
+                  {item.headline[medium]}
+                </p>
+                <p className="mt-1.5 text-[11px] leading-snug text-[#312e81] dark:text-indigo-300">
+                  {item.examPoint[medium]}
+                </p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-3.5 grid grid-cols-1 gap-2.5 md:grid-cols-3">
+            {TODAY_DAILY_VOCAB.map((voc) => (
+              <div
+                key={voc.id}
+                className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="font-display text-sm font-bold text-[#312e81] dark:text-emerald-400">
+                    {voc.word[medium]}
+                  </span>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    {voc.partOfSpeech[medium]}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-slate-700 dark:text-slate-200">{voc.meaning[medium]}</p>
+                <p className="mt-1 text-[11px] italic text-slate-600 dark:text-slate-400">
+                  {voc.usage[medium]}
+                </p>
+                <p className="mt-1.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                  {voc.synonymOrNote[medium]}
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
       {/* Search Any Exam/Topic Bar */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-8 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="max-w-3xl flex-1 space-y-4">
             <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">

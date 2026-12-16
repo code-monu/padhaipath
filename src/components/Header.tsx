@@ -50,12 +50,12 @@ export function Header({
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 no-print">
-        {/* Top Header: PadhaiPath logo, Install App (PWA), Hindi/English toggle, Light/Dark mode button */}
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 px-4 py-3 sm:px-6">
+        {/* Top Header: PadhaiPath logo, Install App, Hindi/English toggle, Light/Dark mode button */}
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 py-2.5 sm:px-6 sm:py-3">
           <button
             type="button"
             onClick={onHomeClick}
-            className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 rounded-md cursor-pointer"
+            className="flex items-center gap-2 whitespace-nowrap shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 rounded-md cursor-pointer"
           >
             <span
               aria-hidden="true"
@@ -75,7 +75,7 @@ export function Header({
                 <path d="m9 10 2 2 4-4" stroke="#10b981" strokeWidth="2.5" />
               </svg>
             </span>
-            <span className="font-display text-lg font-bold tracking-tight text-[#312e81] dark:text-white">
+            <span className="font-display text-base sm:text-lg font-bold tracking-tight text-[#312e81] dark:text-white">
               PadhaiPath
             </span>
           </button>
@@ -89,9 +89,9 @@ export function Header({
               >
                 <Download className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline">
-                  {medium === 'hi' ? 'ऐप इंस्टॉल करें (PWA)' : 'Install App (PWA)'}
+                  {medium === 'hi' ? 'ऐप इंस्टॉल करें' : 'Install App'}
                 </span>
-                <span className="sm:hidden">PWA</span>
+                <span className="sm:hidden">{medium === 'hi' ? 'इंस्टॉल' : 'Install'}</span>
               </button>
             )}
 
