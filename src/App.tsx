@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Header } from './components/Header.tsx';
 import { LearnWorkspace } from './components/LearnWorkspace.tsx';
+import { InterviewCoachTab } from './components/InterviewCoachTab.tsx';
 import { TopperListTab } from './components/TopperListTab.tsx';
 import { ScholarshipsTab } from './components/ScholarshipsTab.tsx';
 import { ReportCardTab } from './components/ReportCardTab.tsx';
 import { BooksBazaarTab } from './components/BooksBazaarTab.tsx';
 import { useLocalStorage } from './hooks/useLocalStorage.ts';
+import { useOnlineStatus } from './hooks/useOnlineStatus.ts';
 import { DEFAULT_BAZAAR_LISTINGS } from './data/locationAndBazaar.ts';
 import type {
   BazaarListing,
@@ -17,9 +19,18 @@ import type {
   QuizResultRecord,
 } from './types.ts';
 
+function getTodayLocalIso(): string {
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('learn');
   const [activeCourse, setActiveCourse] = useState<CourseItem | null>(null);
+  const isOnline = useOnlineStatus();
 
   const [medium, setMedium] = useLocalStorage<Medium>('padhaipath_medium', 'en');
   const [darkMode, setDarkMode] = useLocalStorage<boolean>('padhaipath_dark', false);
@@ -40,6 +51,10 @@ export default function App() {
   );
   const [completedLectures, setCompletedLectures] = useLocalStorage<string[]>(
     'padhaipath_completed_lectures',
+    []
+  );
+  const [attendanceDates, setAttendanceDates] = useLocalStorage<string[]>(
+    'padhaipath_attendance_dates',
     []
   );
   const [mistakes, setMistakes] = useLocalStorage<MistakeEntry[]>('padhaipath_mistakes', []);
@@ -81,6 +96,11 @@ export default function App() {
     ? activeCourse.lectures.filter((l) => completedLectures.includes(l.id)).length
     : 0;
 
+  function markTodayAttendance() {
+    const today = getTodayLocalIso();
+    setAttendanceDates((prev) => (prev.includes(today) ? prev : [...prev, today]));
+  }
+
   function handleToggleFavorite(fav: FavoritePlaylist) {
     setFavoritePlaylists((prev) =>
       prev.some((f) => f.id === fav.id)
@@ -90,9 +110,13 @@ export default function App() {
   }
 
   function handleToggleLectureComplete(lectureId: string) {
+    const wasCompleted = completedLectures.includes(lectureId);
     setCompletedLectures((prev) =>
       prev.includes(lectureId) ? prev.filter((id) => id !== lectureId) : [...prev, lectureId]
     );
+    if (!wasCompleted) {
+      markTodayAttendance();
+    }
   }
 
   function handleAddMistake(entry: MistakeEntry) {
@@ -107,6 +131,7 @@ export default function App() {
 
   function handleQuizComplete(record: QuizResultRecord) {
     setQuizResults((prev) => [record, ...prev]);
+    markTodayAttendance();
   }
 
   function handleLogPomodoro(minutes: number) {
@@ -128,6 +153,17 @@ export default function App() {
         darkMode={darkMode}
         onToggleDark={() => setDarkMode((prev) => !prev)}
       />
+
+      {!isOnline && (
+        <div className="fixed bottom-16 md:bottom-4 left-4 z-50 flex items-center gap-2 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-white shadow-lg no-print">
+          <span className="h-2 w-2 rounded-full bg-white animate-pulse" />
+          <span>
+            {medium === 'hi'
+              ? 'ऑफ़लाइन मोड — सेव किया गया डेटा उपयोग हो रहा है'
+              : 'Offline Mode — Cached data is being used'}
+          </span>
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 md:py-8 md:pb-10">
         {activeTab === 'learn' && (
@@ -152,6 +188,8 @@ export default function App() {
             onQuizComplete={handleQuizComplete}
           />
         )}
+
+        {activeTab === 'interview' && <InterviewCoachTab medium={medium} />}
 
         {activeTab === 'toppers' && (
           <TopperListTab
@@ -185,6 +223,7 @@ export default function App() {
             completedLectures={completedLectures}
             activeCourseVideosCompleted={activeCourseVideosCompleted}
             quizResults={quizResults}
+            attendanceDates={attendanceDates}
             selectedState={selectedState}
             selectedDistrict={selectedDistrict}
             selectedCity={selectedCity}

@@ -1,6 +1,27 @@
 export type Medium = 'hi' | 'en';
-export type MainTab = 'learn' | 'toppers' | 'scholarships' | 'report' | 'books';
+export type MainTab = 'learn' | 'interview' | 'toppers' | 'scholarships' | 'report' | 'books';
 export type StreamCategoryId = 'school' | 'btech' | 'govt' | 'career';
+export type InterviewTrackId = 'btech' | 'software' | 'data_analyst' | 'airforce';
+
+export interface InterviewTurnRecord {
+  questionNumber: number;
+  topicTag: string;
+  question: string;
+  answer: string;
+  score: number;
+  feedback: string;
+  idealAnswerTip: string;
+}
+
+export interface ExamAlert {
+  id: string;
+  examName: BilingualText;
+  cycleTag: string;
+  upcomingDate: BilingualText;
+  status: BilingualText;
+  applyUrl: string;
+  courseSearchKeyword: string;
+}
 
 export interface BilingualText {
   en: string;

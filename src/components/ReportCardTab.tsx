@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Printer, Play, Pause, RotateCcw, CheckCircle2 } from 'lucide-react';
+import {
+  Printer,
+  Play,
+  Pause,
+  RotateCcw,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CalendarCheck,
+} from 'lucide-react';
 import { getDistrictToppers, INDIA_LOCATIONS } from '../data/locationAndBazaar.ts';
 import type { Medium, QuizResultRecord } from '../types.ts';
 
@@ -14,6 +23,7 @@ interface ReportCardTabProps {
   completedLectures: string[];
   activeCourseVideosCompleted: number;
   quizResults: QuizResultRecord[];
+  attendanceDates: string[];
   selectedState: string;
   selectedDistrict: string;
   selectedCity: string;
@@ -35,6 +45,7 @@ export function ReportCardTab({
   completedLectures,
   activeCourseVideosCompleted,
   quizResults,
+  attendanceDates,
   selectedState,
   selectedDistrict,
   selectedCity,
@@ -46,6 +57,10 @@ export function ReportCardTab({
   const [secondsLeft, setSecondsLeft] = useState(25 * 60);
   const [running, setRunning] = useState(false);
   const [sessionLoggedBanner, setSessionLoggedBanner] = useState(false);
+
+  const now = new Date();
+  const [calYear, setCalYear] = useState(now.getFullYear());
+  const [calMonth, setCalMonth] = useState(now.getMonth()); // 0-indexed
 
   useEffect(() => {
     if (!running) return;
@@ -70,6 +85,12 @@ export function ReportCardTab({
     setMode(nextMode);
     setSecondsLeft(nextMode * 60);
     setSessionLoggedBanner(false);
+  }
+
+  function shiftMonth(delta: number) {
+    const next = new Date(calYear, calMonth + delta, 1);
+    setCalYear(next.getFullYear());
+    setCalMonth(next.getMonth());
   }
 
   const stateObj = INDIA_LOCATIONS.find((s) => s.state === selectedState) || INDIA_LOCATIONS[0];
@@ -110,6 +131,24 @@ export function ReportCardTab({
 
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const ss = String(secondsLeft % 60).padStart(2, '0');
+
+  // Monthly Green Attendance Calendar computations
+  const firstDayOfMonth = new Date(calYear, calMonth, 1).getDay(); // 0=Sun
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+  const activeDaysInThisMonth = attendanceDates.filter((d) => d.startsWith(monthPrefix)).length;
+  const todayLocalStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(
+    2,
+    '0'
+  )}-${String(now.getDate()).padStart(2, '0')}`;
+  const monthLabel = new Date(calYear, calMonth, 1).toLocaleDateString(
+    medium === 'hi' ? 'hi-IN' : 'en-IN',
+    { month: 'long', year: 'numeric' }
+  );
+  const weekdayLabels =
+    medium === 'hi'
+      ? ['रवि', 'सोम', 'मंगल', 'बुध', 'गुरु', 'शुक्र', 'शनि']
+      : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   return (
     <div className="space-y-6">
@@ -255,6 +294,92 @@ export function ReportCardTab({
           >
             <span>📧 {medium === 'hi' ? 'Gmail से भेजें' : 'Send via Gmail'}</span>
           </a>
+        </div>
+      </section>
+
+      {/* Monthly Green Attendance Calendar */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-6 space-y-4 dark:border-slate-800 dark:bg-slate-900 no-print">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <CalendarCheck className="h-5 w-5 text-[#10b981]" />
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                {medium === 'hi' ? 'मासिक ग्रीन अटेंडेंस कैलेंडर' : 'Monthly Green Attendance Calendar'}
+              </h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                {medium === 'hi'
+                  ? 'लेक्चर या क्विज़ पूरा करने पर उस दिन अपने-आप हरा टिक (✓) लग जाता है'
+                  : 'Automatically marks a green tick every day you complete a lesson or quiz'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <span className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-bold text-[#10b981] font-mono-tabular dark:bg-emerald-950/50">
+              {activeDaysInThisMonth} {medium === 'hi' ? 'दिन सक्रिय' : 'days ticked'}
+            </span>
+            <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 dark:border-slate-800 dark:bg-slate-950">
+              <button
+                type="button"
+                onClick={() => shiftMonth(-1)}
+                aria-label="Previous month"
+                className="rounded-md p-1.5 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="px-2 text-xs font-semibold text-slate-800 dark:text-slate-200 min-w-[115px] text-center">
+                {monthLabel}
+              </span>
+              <button
+                type="button"
+                onClick={() => shiftMonth(1)}
+                aria-label="Next month"
+                className="rounded-md p-1.5 text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 gap-1.5 sm:gap-2 text-center">
+          {weekdayLabels.map((wd) => (
+            <div
+              key={wd}
+              className="py-1 text-[11px] font-bold uppercase tracking-wide text-slate-400"
+            >
+              {wd}
+            </div>
+          ))}
+
+          {Array.from({ length: firstDayOfMonth }).map((_, idx) => (
+            <div key={`empty-${idx}`} className="h-12 sm:h-14 rounded-xl bg-transparent" />
+          ))}
+
+          {Array.from({ length: daysInMonth }).map((_, idx) => {
+            const dayNum = idx + 1;
+            const dateStr = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(
+              dayNum
+            ).padStart(2, '0')}`;
+            const isMarked = attendanceDates.includes(dateStr);
+            const isToday = dateStr === todayLocalStr;
+
+            return (
+              <div
+                key={dateStr}
+                className={`flex h-12 sm:h-14 flex-col items-center justify-center rounded-xl border text-xs font-mono-tabular transition-colors ${
+                  isMarked
+                    ? 'border-[#10b981] bg-[#10b981] text-white font-bold shadow-xs'
+                    : isToday
+                    ? 'border-[#312e81] bg-indigo-50/70 text-[#312e81] font-bold dark:border-indigo-400 dark:bg-indigo-950/40 dark:text-indigo-200'
+                    : 'border-slate-200 bg-slate-50 text-slate-600 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400'
+                }`}
+              >
+                <span>{dayNum}</span>
+                {isMarked && <span className="text-[11px] leading-none mt-0.5">✓</span>}
+              </div>
+            );
+          })}
         </div>
       </section>
 

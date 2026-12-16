@@ -20,6 +20,7 @@ import {
   Compass,
   UserCheck,
   BookOpenCheck,
+  Bell,
 } from 'lucide-react';
 import {
   COURSES,
@@ -27,6 +28,7 @@ import {
   createDynamicCourse,
   findMatchingCourses,
 } from '../data/curriculum.ts';
+import { LATEST_EXAM_ALERTS } from '../data/examAlerts.ts';
 import type {
   CourseItem,
   FavoritePlaylist,
@@ -873,6 +875,74 @@ export function LearnWorkspace({
                   <PlayCircle className="h-4 w-4" />
                 </div>
               </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Latest Exam & Form Alerts Card */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 space-y-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Bell className="h-5 w-5 text-[#10b981]" />
+            <h2 className="font-display text-lg font-bold text-[#312e81] dark:text-white">
+              🔔 {medium === 'hi' ? 'ताज़ा परीक्षा और फॉर्म अलर्ट' : 'Latest Exam & Form Alerts'}
+            </h2>
+          </div>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+            {medium === 'hi'
+              ? 'SSC · DSSSB · UPSSSC · वायु सेना · रेलवे · GATE'
+              : 'SSC · DSSSB · UPSSSC · Indian Airforce · Railway · GATE'}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {LATEST_EXAM_ALERTS.map((alert) => {
+            const matchedCourse = findMatchingCourses(alert.courseSearchKeyword)[0];
+            return (
+              <div
+                key={alert.id}
+                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wide text-[#312e81] dark:text-indigo-300">
+                      {alert.cycleTag}
+                    </span>
+                    <span className="text-[11px] font-semibold text-[#10b981]">
+                      {alert.status[medium]}
+                    </span>
+                  </div>
+                  <h3 className="mt-1 font-display text-sm font-bold text-slate-900 dark:text-white">
+                    {alert.examName[medium]}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+                    {alert.upcomingDate[medium]}
+                  </p>
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
+                  <a
+                    href={alert.applyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#312e81] hover:underline dark:text-emerald-400"
+                  >
+                    <span>{medium === 'hi' ? 'आधिकारिक आवेदन लिंक' : 'Official Apply Link'}</span>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                  </a>
+
+                  {matchedCourse && (
+                    <button
+                      type="button"
+                      onClick={() => openCourse(matchedCourse)}
+                      className="rounded-lg bg-[#10b981] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-600 cursor-pointer"
+                    >
+                      {medium === 'hi' ? 'तैयारी शुरू करें' : 'Start Prep'}
+                    </button>
+                  )}
+                </div>
+              </div>
             );
           })}
         </div>
