@@ -1,6 +1,25 @@
 export type Medium = 'hi' | 'en';
-export type MainTab = 'learn' | 'interview' | 'toppers' | 'scholarships' | 'report' | 'books';
-export type StreamCategoryId = 'school' | 'btech' | 'govt' | 'career';
+export type MainTab =
+  | 'learn'
+  | 'interview'
+  | 'toppers'
+  | 'scholarships'
+  | 'colleges'
+  | 'report'
+  | 'books';
+export type StreamCategoryId =
+  | 'school'
+  | 'btech'
+  | 'govt'
+  | 'career'
+  | 'mba'
+  | 'bca'
+  | 'mtech_cse'
+  | 'msc'
+  | 'diploma'
+  | 'iti'
+  | 'cuet_ug'
+  | 'cuet_pg';
 export type InterviewTrackId = 'btech' | 'software' | 'data_analyst' | 'airforce';
 
 export interface InterviewTurnRecord {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Send, Loader2, RotateCcw } from 'lucide-react';
 import type { Medium } from '../types.ts';
 import { MarkdownRenderer } from './MarkdownRenderer.tsx';
+import { askDoubtDirect } from '../utils/geminiClient.ts';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -44,24 +45,15 @@ export function DoubtChat({ courseTitle, lectureTitle, medium }: DoubtChatProps)
     setLoading(true);
 
     try {
-      const response = await fetch('/api/doubt', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: trimmed,
-          courseTitle,
-          lectureTitle,
-          medium,
-          history: messages,
-        }),
+      const answer = await askDoubtDirect({
+        question: trimmed,
+        courseTitle,
+        lectureTitle,
+        medium,
+        history: messages,
       });
 
-      const data = (await response.json()) as { answer?: string; error?: string };
-      if (!response.ok || !data.answer) {
-        throw new Error(data.error || 'Could not get an answer right now.');
-      }
-
-      setMessages([...updatedMessages, { role: 'model', text: data.answer }]);
+      setMessages([...updatedMessages, { role: 'model', text: answer }]);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'Network error occurred.';
       setError(msg);

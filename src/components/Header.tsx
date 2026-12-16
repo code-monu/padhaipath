@@ -23,6 +23,7 @@ const NAV_TABS: { id: MainTab; emoji: string; label: string; mobileLabel: string
   },
   { id: 'toppers', emoji: '🏆', label: 'Topper List', mobileLabel: 'Toppers' },
   { id: 'scholarships', emoji: '🎓', label: 'Scholarships', mobileLabel: 'Scholar' },
+  { id: 'colleges', emoji: '🌍', label: 'Colleges & Abroad', mobileLabel: 'Colleges' },
   { id: 'report', emoji: '📊', label: 'Report Card', mobileLabel: 'Report' },
   { id: 'books', emoji: '📖', label: 'Old Books', mobileLabel: 'Books' },
 ];
@@ -172,7 +173,7 @@ export function Header({
       {/* Mobile Fixed Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 md:hidden border-t border-slate-200 bg-white/95 px-1 py-1.5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 no-print"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-7 md:hidden border-t border-slate-200 bg-white/95 px-0.5 py-1.5 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 no-print"
       >
         {NAV_TABS.map((tab) => {
           const isActive = activeTab === tab.id;

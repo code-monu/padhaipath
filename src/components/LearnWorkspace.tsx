@@ -50,6 +50,10 @@ import type {
 import { DoubtChat } from './DoubtChat.tsx';
 import { QuizAndCertificate } from './QuizAndCertificate.tsx';
 import { MarkdownRenderer, stripMarkdownForSpeech } from './MarkdownRenderer.tsx';
+import {
+  generateDetailedNotesDirect,
+  type GeneratedLectureNotes,
+} from '../utils/geminiClient.ts';
 
 interface LearnWorkspaceProps {
   medium: Medium;
@@ -70,31 +74,13 @@ interface LearnWorkspaceProps {
 type VideoSubTab = 'notes' | 'handwritten' | 'doubt' | 'quiz';
 
 function buildLectureSearchQuery(
-  course: CourseItem,
+  _course: CourseItem,
   lectureTitle: string,
   medium: Medium
 ): string {
   const cleanTitle = lectureTitle.replace(/^(?:Lecture|लेक्चर)\s*\d+\s*:\s*/i, '').trim();
-  const shortCourseTag =
-    course.id === 'ssc'
-      ? 'SSC CGL'
-      : course.id === 'dsssb'
-      ? 'DSSSB'
-      : course.id === 'upsssc'
-      ? 'UPSSSC'
-      : course.id === 'banking'
-      ? 'Banking IBPS SBI'
-      : course.id === 'railway'
-      ? 'RRB Railway'
-      : course.id.startsWith('custom-')
-      ? ''
-      : course.title.en.split('(')[0].trim();
-
-  const parts = [cleanTitle, shortCourseTag, 'complete lecture'].filter(Boolean);
-  if (medium === 'hi' && !/[\u0900-\u097F]/.test(cleanTitle)) {
-    parts.push('hindi');
-  }
-  return parts.join(' ').replace(/\s+/g, ' ').trim();
+  const suffix = medium === 'hi' && /[\u0900-\u097F]/.test(cleanTitle) ? 'lecture hindi' : 'lecture';
+  return `${cleanTitle} ${suffix}`.replace(/\s+/g, ' ').trim();
 }
 
 export function LearnWorkspace({
@@ -137,9 +123,16 @@ export function LearnWorkspace({
   } | null>(null);
   const [searchResults, setSearchResults] = useState<YouTubeSearchResult[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
   const searchReqIdRef = useRef(0);
   const searchCacheRef = useRef<Map<string, YouTubeSearchResult[]>>(new Map());
+
+  // AI-generated detailed Markdown notes cached in localStorage
+  const [aiNotesCache, setAiNotesCache] = useLocalStorage<Record<string, GeneratedLectureNotes>>(
+    'padhaipath_ai_notes_v1',
+    {}
+  );
+  const [notesGeneratingKey, setNotesGeneratingKey] = useState<string | null>(null);
+  const attemptedNotesKeysRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     return () => {
@@ -149,11 +142,57 @@ export function LearnWorkspace({
     };
   }, [activeCourse?.id, activeLectureIdx, medium]);
 
-  async function runYouTubeSearch(query: string, autoPlayFirst = false) {
+  async function fetchDirectYouTubeResults(query: string): Promise<YouTubeSearchResult[]> {
+    const env =
+      typeof import.meta !== 'undefined' && import.meta.env
+        ? (import.meta.env as Record<string, string | undefined>)
+        : {};
+    const apiKey = (env.VITE_YOUTUBE_API_KEY || env.VITE_GEMINI_API_KEY || '').trim();
+    if (!apiKey) return [];
+
+    try {
+      const apiUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=6&videoEmbeddable=true&q=${encodeURIComponent(
+        query
+      )}&key=${encodeURIComponent(apiKey)}`;
+      const res = await fetch(apiUrl);
+      if (!res.ok) return [];
+      const data = (await res.json()) as {
+        items?: Array<{
+          id?: { videoId?: string };
+          snippet?: {
+            title?: string;
+            channelTitle?: string;
+            thumbnails?: { medium?: { url?: string }; default?: { url?: string } };
+          };
+        }>;
+      };
+      if (!Array.isArray(data.items)) return [];
+      return data.items
+        .map((item): YouTubeSearchResult | null => {
+          const videoId = item.id?.videoId;
+          const title = item.snippet?.title;
+          if (!videoId || !title) return null;
+          return {
+            videoId,
+            title,
+            channel: item.snippet?.channelTitle || 'YouTube',
+            duration: 'Lecture',
+            thumbnail:
+              item.snippet?.thumbnails?.medium?.url ||
+              item.snippet?.thumbnails?.default?.url ||
+              `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+          };
+        })
+        .filter((x): x is YouTubeSearchResult => x !== null);
+    } catch {
+      return [];
+    }
+  }
+
+  async function runYouTubeSearch(query: string, autoPlayFirst = false, fallbackEmbedSearch = false) {
     const trimmed = query.trim();
     if (!trimmed) return;
     const reqId = ++searchReqIdRef.current;
-    setSearchError(null);
 
     const cached = searchCacheRef.current.get(trimmed);
     if (cached && cached.length > 0) {
@@ -174,28 +213,19 @@ export function LearnWorkspace({
       return;
     }
 
-    setSearchLoading(true);
+    if (fallbackEmbedSearch) {
+      setSearchLoading(true);
+    }
 
-    try {
-      const res = await fetch(`/api/youtube-search?q=${encodeURIComponent(trimmed)}`);
-      const data = (await res.json()) as { results?: YouTubeSearchResult[]; error?: string };
-      if (reqId !== searchReqIdRef.current) return;
+    const results = await fetchDirectYouTubeResults(trimmed);
+    if (reqId !== searchReqIdRef.current) return;
+    setSearchLoading(false);
 
-      if (!res.ok || !Array.isArray(data.results) || data.results.length === 0) {
-        setSearchResults([]);
-        setSearchError(
-          data.error ||
-            (medium === 'hi'
-              ? 'कोई मैचिंग वीडियो नहीं मिला। आप सीधे YouTube वीडियो या प्लेलिस्ट लिंक भी पेस्ट कर सकते हैं।'
-              : 'No matching videos found. You can also paste any YouTube video or playlist link above.')
-        );
-        return;
-      }
-
-      searchCacheRef.current.set(trimmed, data.results);
-      setSearchResults(data.results);
-      if (autoPlayFirst && data.results[0]) {
-        const first = data.results[0];
+    if (results.length > 0) {
+      searchCacheRef.current.set(trimmed, results);
+      setSearchResults(results);
+      if (autoPlayFirst || fallbackEmbedSearch) {
+        const first = results[0];
         setCustomEmbedUrl(
           `https://www.youtube-nocookie.com/embed/${encodeURIComponent(first.videoId)}?autoplay=1&rel=0`
         );
@@ -206,18 +236,21 @@ export function LearnWorkspace({
           duration: first.duration,
         });
       }
-    } catch {
-      if (reqId !== searchReqIdRef.current) return;
-      setSearchResults([]);
-      setSearchError(
-        medium === 'hi'
-          ? 'लाइव YouTube सर्च उपलब्ध नहीं है। कृपया YouTube वीडियो या प्लेलिस्ट लिंक पेस्ट करें।'
-          : 'Could not reach YouTube search right now. Try pasting a YouTube video or playlist URL directly.'
+      return;
+    }
+
+    setSearchResults([]);
+    if (fallbackEmbedSearch) {
+      const normalizedQuery = /\blecture\b/i.test(trimmed) ? trimmed : `${trimmed} lecture`;
+      setCustomEmbedUrl(
+        `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(
+          normalizedQuery
+        )}&rel=0`
       );
-    } finally {
-      if (reqId === searchReqIdRef.current) {
-        setSearchLoading(false);
-      }
+      setCustomPlayingMeta({
+        title: normalizedQuery,
+        channel: 'YouTube Search',
+      });
     }
   }
 
@@ -225,18 +258,49 @@ export function LearnWorkspace({
     searchReqIdRef.current += 1;
     setCustomEmbedUrl(null);
     setCustomPlayingMeta(null);
-    setSearchError(null);
 
     if (activeCourse) {
       const lec = activeCourse.lectures[activeLectureIdx] || activeCourse.lectures[0];
       const autoQuery = buildLectureSearchQuery(activeCourse, lec.title[medium], medium);
       setPlaylistInput(autoQuery);
-      void runYouTubeSearch(autoQuery, true);
+      void runYouTubeSearch(autoQuery, true, false);
     } else {
       setSearchResults([]);
       setSearchLoading(false);
     }
   }, [activeCourse?.id, activeLectureIdx, medium]);
+
+  async function triggerAiNotesGeneration(course: CourseItem, lectureIdx: number, force = false) {
+    const lec = course.lectures[lectureIdx] || course.lectures[0];
+    if (!lec) return;
+    const noteKey = `${course.id}::${lec.id}::${medium}`;
+    if (!force && (aiNotesCache[noteKey] || attemptedNotesKeysRef.current.has(noteKey))) {
+      return;
+    }
+    attemptedNotesKeysRef.current.add(noteKey);
+    setNotesGeneratingKey(noteKey);
+    try {
+      const generated = await generateDetailedNotesDirect({
+        courseTitle: course.title[medium],
+        lectureTitle: lec.title[medium],
+        medium,
+      });
+      setAiNotesCache((prev) => ({
+        ...prev,
+        [noteKey]: generated,
+      }));
+    } catch {
+      // Silently keep structured topic-specific notes if offline or unconfigured
+    } finally {
+      setNotesGeneratingKey((curr) => (curr === noteKey ? null : curr));
+    }
+  }
+
+  useEffect(() => {
+    if (activeCourse && (videoTab === 'notes' || videoTab === 'handwritten')) {
+      void triggerAiNotesGeneration(activeCourse, activeLectureIdx, false);
+    }
+  }, [activeCourse?.id, activeLectureIdx, medium, videoTab]);
 
   const filteredCategoryCourses = COURSES.filter((c) => c.category === selectedCategory);
   const searchMatches = findMatchingCourses(searchQuery);
@@ -269,7 +333,6 @@ export function LearnWorkspace({
     if (parsedLink) {
       searchReqIdRef.current += 1;
       setSearchLoading(false);
-      setSearchError(null);
       setSearchResults([]);
       setCustomEmbedUrl(buildYouTubeEmbedUrl(parsedLink, true));
       setCustomPlayingMeta({
@@ -295,7 +358,7 @@ export function LearnWorkspace({
       return;
     }
 
-    void runYouTubeSearch(raw, false);
+    void runYouTubeSearch(raw, true, true);
   }
 
   function handleSelectSearchCard(item: YouTubeSearchResult) {
@@ -354,22 +417,32 @@ export function LearnWorkspace({
       ? playlistInput.trim()
       : customPlayingMeta?.videoId
       ? `https://www.youtube.com/watch?v=${encodeURIComponent(customPlayingMeta.videoId)}`
-      : `https://www.youtube.com/results?search_query=${encodeURIComponent(
-          `${fallbackSearchQuery} full course`
-        )}`;
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(fallbackSearchQuery)}`;
 
     const favId = `${activeCourse.id}-${lecture.id}`;
     const isFavorited = favoritePlaylists.some((f) => f.id === favId);
     const isLectureDone = completedLectures.includes(lecture.id);
 
+    const noteKey = `${activeCourse.id}::${lecture.id}::${medium}`;
+    const aiNotes = aiNotesCache[noteKey];
+    const isGeneratingNotes = notesGeneratingKey === noteKey;
+    const displayedNotes: GeneratedLectureNotes = aiNotes || {
+      introduction: lecture.introduction[medium],
+      keyPoints: lecture.keyPoints[medium],
+      formulasOrCode: lecture.formulasOrCode[medium],
+      simpleExample: lecture.simpleExample[medium],
+      examTricks: lecture.examTricks[medium],
+      practiceQuestions: lecture.practiceQuestions[medium],
+    };
+
     const speechText = stripMarkdownForSpeech(
       [
         lecture.title[medium],
-        lecture.introduction[medium],
-        ...lecture.keyPoints[medium],
-        showSimpleExample ? lecture.simpleExample[medium] : '',
-        ...lecture.examTricks[medium],
-        ...lecture.practiceQuestions[medium],
+        displayedNotes.introduction,
+        ...displayedNotes.keyPoints,
+        showSimpleExample ? displayedNotes.simpleExample : '',
+        ...displayedNotes.examTricks,
+        ...displayedNotes.practiceQuestions,
       ]
         .filter(Boolean)
         .join('. ')
@@ -620,13 +693,6 @@ export function LearnWorkspace({
               </div>
             </div>
 
-            {/* Live YouTube Search Error */}
-            {searchError && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                {searchError}
-              </div>
-            )}
-
             {/* Live Clickable Search Results Video Cards */}
             {searchResults.length > 0 && (
               <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 space-y-2.5">
@@ -826,16 +892,40 @@ export function LearnWorkspace({
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#312e81] px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 cursor-pointer"
-                  >
-                    <Printer className="h-3.5 w-3.5" />
-                    <span>
-                      {medium === 'hi' ? '📄 PDF नोट्स डाउनलोड करें' : '📄 Download PDF Notes'}
-                    </span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void triggerAiNotesGeneration(activeCourse, activeLectureIdx, true)}
+                      disabled={isGeneratingNotes}
+                      className="flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-[#312e81] hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200 cursor-pointer"
+                    >
+                      {isGeneratingNotes ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      <span>
+                        {isGeneratingNotes
+                          ? medium === 'hi'
+                            ? 'AI नोट्स बन रहे हैं...'
+                            : 'Generating AI Notes...'
+                          : medium === 'hi'
+                          ? '✨ AI नोट्स अपडेट करें'
+                          : '✨ Refresh AI Notes'}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="flex items-center gap-1.5 rounded-lg bg-[#312e81] px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-800 cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>
+                        {medium === 'hi' ? '📄 PDF नोट्स डाउनलोड करें' : '📄 Download PDF Notes'}
+                      </span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Print-ready PadhaiPath Branded 5-Section Structured Notes */}
@@ -859,7 +949,7 @@ export function LearnWorkspace({
                     <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#312e81] dark:text-emerald-400">
                       {medium === 'hi' ? '1. परिचय (Introduction)' : '1. Introduction'}
                     </h4>
-                    <MarkdownRenderer content={lecture.introduction[medium]} className="mt-1.5" />
+                    <MarkdownRenderer content={displayedNotes.introduction} className="mt-1.5" />
                   </div>
 
                   {/* 2. Key Concepts */}
@@ -868,7 +958,7 @@ export function LearnWorkspace({
                       {medium === 'hi' ? '2. मुख्य अवधारणाएं (Key Concepts)' : '2. Key Concepts'}
                     </h4>
                     <ul className="space-y-2.5">
-                      {lecture.keyPoints[medium].map((pt, idx) => (
+                      {displayedNotes.keyPoints.map((pt, idx) => (
                         <li
                           key={idx}
                           className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950/40"
@@ -891,14 +981,14 @@ export function LearnWorkspace({
                         ? '3. महत्वपूर्ण सूत्र एवं कोड उदाहरण (Formulas / Code Examples)'
                         : '3. Important Formulas / Code Examples'}
                     </h4>
-                    <MarkdownRenderer content={lecture.formulasOrCode[medium]} />
+                    <MarkdownRenderer content={displayedNotes.formulasOrCode} />
 
-                    {showSimpleExample && (
+                    {showSimpleExample && displayedNotes.simpleExample && (
                       <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30">
                         <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 mb-1">
                           {medium === 'hi' ? 'हल किया गया सरल उदाहरण' : 'Worked Simple Example'}
                         </p>
-                        <MarkdownRenderer content={lecture.simpleExample[medium]} />
+                        <MarkdownRenderer content={displayedNotes.simpleExample} />
                       </div>
                     )}
                   </div>
@@ -909,7 +999,7 @@ export function LearnWorkspace({
                       {medium === 'hi' ? '4. परीक्षा शॉर्ट ट्रिक्स (Exam Tricks)' : '4. Exam Tricks'}
                     </h4>
                     <ul className="space-y-2">
-                      {lecture.examTricks[medium].map((trick, i) => (
+                      {displayedNotes.examTricks.map((trick, i) => (
                         <li key={i} className="flex items-start gap-2">
                           <span className="mt-1 text-xs font-bold text-[#10b981] shrink-0">★</span>
                           <div className="min-w-0 flex-1">
@@ -928,7 +1018,7 @@ export function LearnWorkspace({
                         : '5. Practice Questions & PYQs'}
                     </h4>
                     <div className="space-y-2.5">
-                      {lecture.practiceQuestions[medium].map((qText, i) => (
+                      {displayedNotes.practiceQuestions.map((qText, i) => (
                         <div
                           key={i}
                           className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900"
@@ -946,18 +1036,37 @@ export function LearnWorkspace({
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2 no-print">
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    {medium === 'hi'
+                    {isGeneratingNotes
+                      ? medium === 'hi'
+                        ? 'AI से विस्तृत कॉपी नोट्स तैयार हो रहे हैं...'
+                        : 'Generating detailed AI copy notes...'
+                      : medium === 'hi'
                       ? 'रंगीन हाइलाइटर और मार्जिन के साथ छात्रों की रिवीजन कॉपी'
                       : 'Lined student register format with highlighter accents & quick-revision margins'}
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="flex items-center gap-1.5 rounded-lg bg-[#312e81] px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-800 cursor-pointer"
-                  >
-                    <Printer className="h-3.5 w-3.5" />
-                    <span>{medium === 'hi' ? 'कॉपी नोट्स प्रिंट करें' : 'Print Copy Notes'}</span>
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void triggerAiNotesGeneration(activeCourse, activeLectureIdx, true)}
+                      disabled={isGeneratingNotes}
+                      className="flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-[#312e81] hover:bg-indigo-100 disabled:opacity-60 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-200 cursor-pointer"
+                    >
+                      {isGeneratingNotes ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Sparkles className="h-3.5 w-3.5" />
+                      )}
+                      <span>{medium === 'hi' ? '✨ नया AI कॉपी नोट' : '✨ Refresh AI Copy'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="flex items-center gap-1.5 rounded-lg bg-[#312e81] px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-800 cursor-pointer"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      <span>{medium === 'hi' ? 'कॉपी नोट्स प्रिंट करें' : 'Print Copy Notes'}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="print-only-area notebook-paper rounded-xl border border-amber-200/90 py-5 pl-12 pr-4 sm:py-7 sm:pl-20 sm:pr-7 dark:border-slate-700">
@@ -990,7 +1099,7 @@ export function LearnWorkspace({
                       <span className="ink-highlight-yellow font-bold text-[#312e81] dark:text-amber-200">
                         {medium === 'hi' ? '1. परिचय:' : '1. Intro:'}
                       </span>
-                      <MarkdownRenderer content={lecture.introduction[medium]} variant="notebook" className="mt-1" />
+                      <MarkdownRenderer content={displayedNotes.introduction} variant="notebook" className="mt-1" />
                     </div>
 
                     {/* 2. Key Concepts */}
@@ -999,7 +1108,7 @@ export function LearnWorkspace({
                         {medium === 'hi' ? '2. मुख्य बिंदु (Key Concepts):' : '2. Key Concepts:'}
                       </span>
                       <div className="mt-1 space-y-1">
-                        {lecture.keyPoints[medium].map((line, i) => (
+                        {displayedNotes.keyPoints.map((line, i) => (
                           <div key={i} className="flex items-start gap-2">
                             <span className="font-bold text-red-600 dark:text-red-400 shrink-0">→</span>
                             <MarkdownRenderer content={line} variant="notebook" className="min-w-0 flex-1" />
@@ -1014,11 +1123,13 @@ export function LearnWorkspace({
                         {medium === 'hi' ? '3. सूत्र / कोड बॉक्स:' : '3. Formula / Code Box:'}
                       </span>
                       <div className="mt-2">
-                        <MarkdownRenderer content={lecture.formulasOrCode[medium]} />
+                        <MarkdownRenderer content={displayedNotes.formulasOrCode} />
                       </div>
-                      <div className="mt-2 border-t border-emerald-300/60 pt-2 dark:border-emerald-800/60">
-                        <MarkdownRenderer content={lecture.simpleExample[medium]} variant="notebook" />
-                      </div>
+                      {displayedNotes.simpleExample && (
+                        <div className="mt-2 border-t border-emerald-300/60 pt-2 dark:border-emerald-800/60">
+                          <MarkdownRenderer content={displayedNotes.simpleExample} variant="notebook" />
+                        </div>
+                      )}
                     </div>
 
                     {/* 4. Exam Tricks */}
@@ -1027,7 +1138,7 @@ export function LearnWorkspace({
                         {medium === 'hi' ? '4. टॉपर्स एग्जाम ट्रिक्स ★' : '4. Topper Exam Tricks ★'}
                       </span>
                       <div className="mt-1 space-y-1">
-                        {lecture.examTricks[medium].map((trick, i) => (
+                        {displayedNotes.examTricks.map((trick, i) => (
                           <div key={i} className="flex items-start gap-2">
                             <span className="font-bold text-[#10b981] shrink-0">★</span>
                             <MarkdownRenderer content={trick} variant="notebook" className="min-w-0 flex-1" />
@@ -1042,10 +1153,14 @@ export function LearnWorkspace({
                         {medium === 'hi' ? '5. त्वरित अभ्यास प्रश्न ✓' : '5. Quick Practice Check ✓'}
                       </span>
                       <div className="mt-1 space-y-1">
-                        {lecture.practiceQuestions[medium].map((q, i) => (
+                        {displayedNotes.practiceQuestions.map((q, i) => (
                           <div key={i} className="flex items-start gap-2">
                             <span className="font-bold text-[#312e81] dark:text-emerald-400 shrink-0">Q{i + 1}.</span>
-                            <MarkdownRenderer content={q.replace(/^\*\*(?:Q|प्रश्न)\s*\d+(?:\s*\(PYQ\))?[.:]*\*\*\s*/i, '')} variant="notebook" className="min-w-0 flex-1" />
+                            <MarkdownRenderer
+                              content={q.replace(/^\*\*(?:Q|प्रश्न)\s*\d+(?:\s*\(PYQ\))?[.:]*\*\*\s*/i, '')}
+                              variant="notebook"
+                              className="min-w-0 flex-1"
+                            />
                           </div>
                         ))}
                       </div>

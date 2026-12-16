@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { InterviewTrackId, InterviewTurnRecord, Medium } from '../types.ts';
 import { MarkdownRenderer } from './MarkdownRenderer.tsx';
+import { runInterviewTurnDirect } from '../utils/geminiClient.ts';
 
 interface InterviewCoachTabProps {
   medium: Medium;
@@ -183,24 +184,15 @@ export function InterviewCoachTab({ medium }: InterviewCoachTabProps) {
     setQuestionNumber(1);
 
     try {
-      const res = await fetch('/api/interview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'start',
-          track: selectedTrack,
-          medium,
-          questionNumber: 1,
-          focusTopic: focusTopic.trim(),
-        }),
+      const data = await runInterviewTurnDirect({
+        action: 'start',
+        track: selectedTrack,
+        medium,
+        questionNumber: 1,
+        focusTopic: focusTopic.trim(),
       });
-      const data = (await res.json()) as {
-        question?: string;
-        topicTag?: string;
-        error?: string;
-      };
-      if (!res.ok || !data.question) {
-        throw new Error(data.error || 'Could not start AI interview.');
+      if (!data.question) {
+        throw new Error('Could not start AI interview.');
       }
       setCurrentQuestion(data.question);
       setCurrentTopicTag(data.topicTag || 'Round 1');
@@ -220,37 +212,23 @@ export function InterviewCoachTab({ medium }: InterviewCoachTabProps) {
     setError('');
 
     try {
-      const res = await fetch('/api/interview', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'evaluate',
-          track: selectedTrack,
-          medium,
-          questionNumber,
-          currentQuestion,
-          userAnswer: answerDraft.trim(),
-          focusTopic: focusTopic.trim(),
-          previousQA: completedTurns.map((t) => ({
-            question: t.question,
-            answer: t.answer,
-            score: t.score,
-          })),
-        }),
+      const data = await runInterviewTurnDirect({
+        action: 'evaluate',
+        track: selectedTrack,
+        medium,
+        questionNumber,
+        currentQuestion,
+        userAnswer: answerDraft.trim(),
+        focusTopic: focusTopic.trim(),
+        previousQA: completedTurns.map((t) => ({
+          question: t.question,
+          answer: t.answer,
+          score: t.score,
+        })),
       });
 
-      const data = (await res.json()) as {
-        score?: number;
-        feedback?: string;
-        idealAnswerTip?: string;
-        nextQuestion?: string;
-        nextTopicTag?: string;
-        overallSummary?: string;
-        error?: string;
-      };
-
-      if (!res.ok || typeof data.score !== 'number') {
-        throw new Error(data.error || 'Failed to evaluate answer.');
+      if (typeof data.score !== 'number') {
+        throw new Error('Failed to evaluate answer.');
       }
 
       const record: InterviewTurnRecord = {

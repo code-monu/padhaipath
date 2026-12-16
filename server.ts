@@ -22,7 +22,7 @@ interface ChatTurn {
   text: string;
 }
 
-const FAST_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const SERVER_FALLBACK_MODELS = ['gemini-3.5-flash-lite', 'gemini-4-hydrogen', 'gemini-2.5-flash'];
 
 async function createFastInteraction(params: {
   input: string;
@@ -33,28 +33,31 @@ async function createFastInteraction(params: {
     schema: Record<string, unknown>;
   };
 }) {
-  try {
-    return await ai.interactions.create({
-      model: FAST_GEMINI_MODEL,
-      input: params.input,
-      system_instruction: params.system_instruction,
-      generation_config: { thinking_level: 'minimal' },
-      store: false,
-      ...(params.response_format ? { response_format: params.response_format } : {}),
-    });
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : '';
-    if (msg.includes('404') || msg.includes('NOT_FOUND')) {
+  let lastErr: unknown;
+  for (const model of SERVER_FALLBACK_MODELS) {
+    try {
       return await ai.interactions.create({
-        model: 'gemini-2.5-flash',
+        model,
         input: params.input,
         system_instruction: params.system_instruction,
+        ...(model === 'gemini-3.5-flash-lite'
+          ? { generation_config: { thinking_level: 'minimal' as const } }
+          : model === 'gemini-4-hydrogen'
+          ? { generation_config: { thinking_level: 'low' as const } }
+          : {}),
         store: false,
         ...(params.response_format ? { response_format: params.response_format } : {}),
       });
+    } catch (err: unknown) {
+      lastErr = err;
+      const msg = err instanceof Error ? err.message : '';
+      if (msg.includes('404') || msg.includes('NOT_FOUND') || msg.includes('503') || msg.includes('UNAVAILABLE')) {
+        continue;
+      }
+      throw err;
     }
-    throw err;
   }
+  throw lastErr instanceof Error ? lastErr : new Error('All Gemini models failed.');
 }
 
 app.post('/api/doubt', async (req, res) => {
@@ -267,6 +270,82 @@ ${
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to process AI interview turn.';
     console.error('Gemini /api/interview error:', message);
+    res.status(500).json({ error: message });
+  }
+});
+
+app.post('/api/notes', async (req, res) => {
+  try {
+    if (!process.env.GEMINI_API_KEY) {
+      res.status(500).json({
+        error: 'GEMINI_API_KEY is not configured in server secrets.',
+      });
+      return;
+    }
+
+    const { courseTitle, lectureTitle, medium } = req.body as {
+      courseTitle?: string;
+      lectureTitle?: string;
+      medium?: 'hi' | 'en';
+    };
+
+    if (!lectureTitle || typeof lectureTitle !== 'string') {
+      res.status(400).json({ error: 'lectureTitle is required.' });
+      return;
+    }
+
+    const langRule =
+      medium === 'hi'
+        ? 'Write ALL fields strictly in clear, detailed Hindi (Devanagari script) with essential technical terms in English brackets. Avoid dummy filler text.'
+        : 'Write ALL fields in clear, thorough, exam-focused English suitable for Indian students. Avoid dummy filler text.';
+
+    const prompt = `Generate detailed, exam-ready study notes for:
+Course/Exam: ${courseTitle || 'General'}
+Lecture Topic: ${lectureTitle}
+
+Requirements:
+- Use clean Markdown (**bold** terms, inline \`code\`, fenced \`\`\`code/formula blocks\`\`\`, readable symbols ×, ÷, ², √, → instead of $ LaTeX).
+- introduction: 2-3 clear sentences explaining why this topic matters in ${courseTitle || 'the syllabus'}.
+- keyPoints: Array of 4 rich, detailed Markdown strings covering core definitions, rules, classifications, or mechanisms.
+- formulasOrCode: A clean fenced code/formula block (\`\`\`text or \`\`\`python or \`\`\`sql) listing key formulas, equations, syntax, or key steps specific to ${lectureTitle}.
+- simpleExample: A step-by-step solved numerical, real-world case, or code walkthrough in Markdown.
+- examTricks: Array of 3 practical shortcut/elimination/memory tricks specific to ${lectureTitle}.
+- practiceQuestions: Array of 3 real exam-style practice questions/PYQs WITH crisp **Ans:** explanations.`;
+
+    const interaction = await createFastInteraction({
+      input: prompt,
+      system_instruction: `You are an expert Indian educator on PadhaiPath creating textbook-grade structured Markdown lecture notes.\n${langRule}`,
+      response_format: {
+        type: 'text',
+        mime_type: 'application/json',
+        schema: {
+          type: 'object',
+          properties: {
+            introduction: { type: 'string' },
+            keyPoints: { type: 'array', items: { type: 'string' } },
+            formulasOrCode: { type: 'string' },
+            simpleExample: { type: 'string' },
+            examTricks: { type: 'array', items: { type: 'string' } },
+            practiceQuestions: { type: 'array', items: { type: 'string' } },
+          },
+          required: [
+            'introduction',
+            'keyPoints',
+            'formulasOrCode',
+            'simpleExample',
+            'examTricks',
+            'practiceQuestions',
+          ],
+        },
+      },
+    });
+
+    const raw = interaction.output_text?.trim() || '{}';
+    const parsed = JSON.parse(raw);
+    res.json(parsed);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : 'Failed to generate AI notes.';
+    console.error('Gemini /api/notes error:', message);
     res.status(500).json({ error: message });
   }
 });

@@ -4,6 +4,7 @@ import { LearnWorkspace } from './components/LearnWorkspace.tsx';
 import { InterviewCoachTab } from './components/InterviewCoachTab.tsx';
 import { TopperListTab } from './components/TopperListTab.tsx';
 import { ScholarshipsTab } from './components/ScholarshipsTab.tsx';
+import { CollegesAbroadTab } from './components/CollegesAbroadTab.tsx';
 import { ReportCardTab } from './components/ReportCardTab.tsx';
 import { BooksBazaarTab } from './components/BooksBazaarTab.tsx';
 import { useLocalStorage } from './hooks/useLocalStorage.ts';
@@ -233,6 +234,8 @@ export default function App() {
         )}
 
         {activeTab === 'scholarships' && <ScholarshipsTab medium={medium} />}
+
+        {activeTab === 'colleges' && <CollegesAbroadTab medium={medium} />}
 
         {activeTab === 'report' && (
           <ReportCardTab
