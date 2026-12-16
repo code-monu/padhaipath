@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Search,
   PlayCircle,
@@ -21,7 +21,15 @@ import {
   UserCheck,
   BookOpenCheck,
   Bell,
+  Loader2,
+  RotateCcw,
+  X,
 } from 'lucide-react';
+import {
+  parseYouTubeUrl,
+  buildYouTubeEmbedUrl,
+  type YouTubeSearchResult,
+} from '../utils/youtube.ts';
 import {
   COURSES,
   STREAM_CATEGORIES,
@@ -88,10 +96,20 @@ export function LearnWorkspace({
     ''
   );
 
-  // Teacher playlist search controls inside video workspace
+  // Live YouTube search & pasted video/playlist link controls
   const [playlistInput, setPlaylistInput] = useState('');
-  const [playerMode, setPlayerMode] = useState<'video' | 'playlistSearch'>('video');
-  const [activePlaylistQuery, setActivePlaylistQuery] = useState('');
+  const [customEmbedUrl, setCustomEmbedUrl] = useState<string | null>(null);
+  const [customPlayingMeta, setCustomPlayingMeta] = useState<{
+    videoId?: string;
+    title: string;
+    channel?: string;
+    duration?: string;
+    isPlaylist?: boolean;
+  } | null>(null);
+  const [searchResults, setSearchResults] = useState<YouTubeSearchResult[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const searchReqIdRef = useRef(0);
 
   useEffect(() => {
     return () => {
@@ -101,14 +119,78 @@ export function LearnWorkspace({
     };
   }, [activeCourse?.id, activeLectureIdx, medium]);
 
+  async function runYouTubeSearch(query: string, autoPlayFirst = false) {
+    const trimmed = query.trim();
+    if (!trimmed) return;
+    const reqId = ++searchReqIdRef.current;
+    setSearchLoading(true);
+    setSearchError(null);
+
+    try {
+      const res = await fetch(`/api/youtube-search?q=${encodeURIComponent(trimmed)}`);
+      const data = (await res.json()) as { results?: YouTubeSearchResult[]; error?: string };
+      if (reqId !== searchReqIdRef.current) return;
+
+      if (!res.ok || !Array.isArray(data.results) || data.results.length === 0) {
+        setSearchResults([]);
+        setSearchError(
+          data.error ||
+            (medium === 'hi'
+              ? 'कोई मैचिंग वीडियो नहीं मिला। आप सीधे YouTube वीडियो या प्लेलिस्ट लिंक भी पेस्ट कर सकते हैं।'
+              : 'No matching videos found. You can also paste any YouTube video or playlist link above.')
+        );
+        return;
+      }
+
+      setSearchResults(data.results);
+      if (autoPlayFirst && data.results[0]) {
+        const first = data.results[0];
+        setCustomEmbedUrl(
+          `https://www.youtube-nocookie.com/embed/${encodeURIComponent(first.videoId)}?autoplay=1&rel=0`
+        );
+        setCustomPlayingMeta({
+          videoId: first.videoId,
+          title: first.title,
+          channel: first.channel,
+          duration: first.duration,
+        });
+      }
+    } catch {
+      if (reqId !== searchReqIdRef.current) return;
+      setSearchResults([]);
+      setSearchError(
+        medium === 'hi'
+          ? 'लाइव YouTube सर्च उपलब्ध नहीं है। कृपया YouTube वीडियो या प्लेलिस्ट लिंक पेस्ट करें।'
+          : 'Could not reach YouTube search right now. Try pasting a YouTube video or playlist URL directly.'
+      );
+    } finally {
+      if (reqId === searchReqIdRef.current) {
+        setSearchLoading(false);
+      }
+    }
+  }
+
   useEffect(() => {
+    searchReqIdRef.current += 1;
+    setCustomEmbedUrl(null);
+    setCustomPlayingMeta(null);
+    setSearchError(null);
+
     if (activeCourse) {
       const lec = activeCourse.lectures[activeLectureIdx] || activeCourse.lectures[0];
-      const suffix = medium === 'hi' ? 'hindi medium' : 'english';
+      const suffix = medium === 'hi' ? 'hindi' : 'english';
       const defaultTopic = `${lec.playlistTopic} ${suffix}`;
       setPlaylistInput(defaultTopic);
-      setActivePlaylistQuery(`${defaultTopic} full course playlist`);
-      setPlayerMode('video');
+
+      if (activeCourse.id.startsWith('custom-')) {
+        void runYouTubeSearch(defaultTopic, true);
+      } else {
+        setSearchResults([]);
+        setSearchLoading(false);
+      }
+    } else {
+      setSearchResults([]);
+      setSearchLoading(false);
     }
   }, [activeCourse?.id, activeLectureIdx, medium]);
 
@@ -134,12 +216,59 @@ export function LearnWorkspace({
     }
   }
 
-  function handleTeacherPlaylistSearch(e: React.FormEvent) {
+  function handleVideoSearchOrPaste(e: React.FormEvent) {
     e.preventDefault();
-    const topic = playlistInput.trim();
-    if (!topic) return;
-    setActivePlaylistQuery(`${topic} full course playlist`);
-    setPlayerMode('playlistSearch');
+    const raw = playlistInput.trim();
+    if (!raw) return;
+
+    const parsedLink = parseYouTubeUrl(raw);
+    if (parsedLink) {
+      searchReqIdRef.current += 1;
+      setSearchLoading(false);
+      setSearchError(null);
+      setSearchResults([]);
+      setCustomEmbedUrl(buildYouTubeEmbedUrl(parsedLink, true));
+      setCustomPlayingMeta({
+        videoId: parsedLink.kind !== 'playlist' ? parsedLink.videoId : undefined,
+        title:
+          parsedLink.kind === 'playlist'
+            ? medium === 'hi'
+              ? 'पेस्ट की गई YouTube प्लेलिस्ट'
+              : 'Pasted YouTube Teacher Playlist'
+            : parsedLink.kind === 'video_playlist'
+            ? medium === 'hi'
+              ? 'पेस्ट किया गया YouTube वीडियो व प्लेलिस्ट'
+              : 'Pasted YouTube Video & Playlist'
+            : medium === 'hi'
+            ? 'पेस्ट किया गया YouTube वीडियो'
+            : 'Pasted YouTube Video',
+        channel:
+          parsedLink.kind === 'playlist' || parsedLink.kind === 'video_playlist'
+            ? `Playlist ID: ${parsedLink.playlistId}`
+            : `Video ID: ${parsedLink.videoId}`,
+        isPlaylist: parsedLink.kind !== 'video',
+      });
+      return;
+    }
+
+    void runYouTubeSearch(raw, false);
+  }
+
+  function handleSelectSearchCard(item: YouTubeSearchResult) {
+    setCustomEmbedUrl(
+      `https://www.youtube-nocookie.com/embed/${encodeURIComponent(item.videoId)}?autoplay=1&rel=0`
+    );
+    setCustomPlayingMeta({
+      videoId: item.videoId,
+      title: item.title,
+      channel: item.channel,
+      duration: item.duration,
+    });
+  }
+
+  function handleResetToBuiltInVideo() {
+    setCustomEmbedUrl(null);
+    setCustomPlayingMeta(null);
   }
 
   function handleAudioToggle(textToRead: string) {
@@ -161,19 +290,25 @@ export function LearnWorkspace({
 
   if (activeCourse) {
     const lecture = activeCourse.lectures[activeLectureIdx] || activeCourse.lectures[0];
-    const mediumSuffix = medium === 'hi' ? 'hindi medium' : 'english';
+    const mediumSuffix = medium === 'hi' ? 'hindi' : 'english';
     const fallbackSearchQuery =
-      playlistInput.trim() || `${lecture.playlistTopic} ${mediumSuffix} full course playlist`;
+      parseYouTubeUrl(playlistInput)
+        ? `${lecture.playlistTopic} ${mediumSuffix}`
+        : playlistInput.trim() || `${lecture.playlistTopic} ${mediumSuffix}`;
 
-    const directEmbedUrl = `https://www.youtube-nocookie.com/embed/${lecture.videoId}?rel=0`;
-    const playlistSearchEmbedUrl = `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(
-      activePlaylistQuery || `${fallbackSearchQuery} full course playlist`
-    )}`;
-    const activeEmbedSrc = playerMode === 'playlistSearch' ? playlistSearchEmbedUrl : directEmbedUrl;
+    const directEmbedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
+      lecture.videoId
+    )}?rel=0`;
+    const activeEmbedSrc = customEmbedUrl || directEmbedUrl;
 
-    const youtubeExternalUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
-      `${fallbackSearchQuery} full course playlist`
-    )}`;
+    const parsedExternal = parseYouTubeUrl(playlistInput);
+    const youtubeExternalUrl = parsedExternal
+      ? playlistInput.trim()
+      : customPlayingMeta?.videoId
+      ? `https://www.youtube.com/watch?v=${encodeURIComponent(customPlayingMeta.videoId)}`
+      : `https://www.youtube.com/results?search_query=${encodeURIComponent(
+          `${fallbackSearchQuery} full course`
+        )}`;
 
     const favId = `${activeCourse.id}-${lecture.id}`;
     const isFavorited = favoritePlaylists.some((f) => f.id === favId);
@@ -305,9 +440,9 @@ export function LearnWorkspace({
         {/* Video Player + 10-Lecture Queue */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start no-print">
           <div className="lg:col-span-8 space-y-3">
-            {/* Search Teacher Full Playlist Bar */}
+            {/* Search YouTube Videos OR Paste Any Video / Playlist URL */}
             <form
-              onSubmit={handleTeacherPlaylistSearch}
+              onSubmit={handleVideoSearchOrPaste}
               className="flex flex-col sm:flex-row gap-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900"
             >
               <div className="relative flex-1">
@@ -318,8 +453,8 @@ export function LearnWorkspace({
                   onChange={(e) => setPlaylistInput(e.target.value)}
                   placeholder={
                     medium === 'hi'
-                      ? 'टीचर या विषय लिखें (जैसे: Khan Sir Polity, Physics Wallah)...'
-                      : 'Enter teacher or topic (e.g. Gate Smashers DBMS, Physics Wallah)...'
+                      ? 'विषय खोजें (जैसे: DSSSB MTS Maths) या YouTube वीडियो/प्लेलिस्ट लिंक पेस्ट करें...'
+                      : 'Search topic (e.g. Operating System) OR paste YouTube video / playlist URL...'
                   }
                   className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 focus:border-[#312e81] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
                 />
@@ -327,33 +462,109 @@ export function LearnWorkspace({
               <div className="flex flex-wrap items-center gap-2 shrink-0">
                 <button
                   type="submit"
-                  className="rounded-lg bg-[#312e81] px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-800 transition-colors cursor-pointer whitespace-nowrap"
+                  disabled={searchLoading}
+                  className="flex items-center gap-1.5 rounded-lg bg-[#312e81] px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-800 disabled:opacity-60 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {medium === 'hi' ? 'टीचर फुल प्लेलिस्ट खोजें' : 'Search Teacher Full Playlist'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setPlayerMode((m) => (m === 'video' ? 'playlistSearch' : 'video'))
-                  }
-                  className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer whitespace-nowrap"
-                >
-                  <Video className="h-3.5 w-3.5" />
+                  {searchLoading ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Video className="h-3.5 w-3.5" />
+                  )}
                   <span>
-                    {playerMode === 'playlistSearch'
-                      ? medium === 'hi' ? 'लेक्चर वीडियो' : 'Lesson Video'
-                      : medium === 'hi' ? 'प्लेलिस्ट मोड' : 'Playlist Mode'}
+                    {parseYouTubeUrl(playlistInput)
+                      ? medium === 'hi'
+                        ? 'पेस्ट लिंक चलाएं'
+                        : 'Play Pasted Link'
+                      : medium === 'hi'
+                      ? 'YouTube वीडियो खोजें'
+                      : 'Search YouTube'}
                   </span>
                 </button>
+                {customEmbedUrl && (
+                  <button
+                    type="button"
+                    onClick={handleResetToBuiltInVideo}
+                    className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>{medium === 'hi' ? 'बिल्ट-इन लेक्चर' : 'Built-in Lesson'}</span>
+                  </button>
+                )}
               </div>
             </form>
+
+            {/* Live YouTube Search Error */}
+            {searchError && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                {searchError}
+              </div>
+            )}
+
+            {/* Live Clickable Search Results Video Cards */}
+            {searchResults.length > 0 && (
+              <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#312e81] dark:text-emerald-400">
+                    {medium === 'hi'
+                      ? `सही वीडियो चुनें (${searchResults.length} परिणाम)`
+                      : `Pick Exact Video to Play (${searchResults.length} results)`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchResults([])}
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>{medium === 'hi' ? 'बंद करें' : 'Hide'}</span>
+                  </button>
+                </div>
+
+                <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {searchResults.map((item) => {
+                    const isPlayingCard = customPlayingMeta?.videoId === item.videoId;
+                    return (
+                      <button
+                        key={item.videoId}
+                        type="button"
+                        onClick={() => handleSelectSearchCard(item)}
+                        className={`flex items-start gap-2.5 rounded-lg border p-2 text-left transition-colors cursor-pointer ${
+                          isPlayingCard
+                            ? 'border-[#10b981] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30'
+                            : 'border-slate-200 bg-slate-50 hover:border-[#312e81] hover:bg-white dark:border-slate-800 dark:bg-slate-950 dark:hover:border-emerald-500'
+                        }`}
+                      >
+                        <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-md bg-slate-900">
+                          <img
+                            src={item.thumbnail}
+                            alt={item.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute bottom-1 right-1 rounded bg-slate-950/85 px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-white">
+                            {item.duration}
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-900 dark:text-white">
+                            {item.title}
+                          </p>
+                          <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {item.channel}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
             {/* Video Embed */}
             <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-slate-800">
               <iframe
                 key={activeEmbedSrc}
                 src={activeEmbedSrc}
-                title={lecture.title[medium]}
+                title={customPlayingMeta?.title || lecture.title[medium]}
                 className="h-full w-full"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 referrerPolicy="strict-origin-when-cross-origin"
@@ -361,14 +572,22 @@ export function LearnWorkspace({
               />
             </div>
 
-            {/* Video Controls & Fallback Open Full Teacher Playlist Button */}
+            {/* Video Controls & Open on YouTube Button */}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
-                  {lecture.title[medium]}
+                  {customPlayingMeta ? customPlayingMeta.title : lecture.title[medium]}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {medium === 'hi' ? 'लेक्चर' : 'Lecture'} {lecture.number}/10 · {lecture.duration}
+                  {customPlayingMeta
+                    ? [
+                        customPlayingMeta.channel,
+                        customPlayingMeta.duration,
+                        `${medium === 'hi' ? 'लेक्चर' : 'Lecture'} ${lecture.number}/10`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')
+                    : `${medium === 'hi' ? 'लेक्चर' : 'Lecture'} ${lecture.number}/10 · ${lecture.duration}`}
                 </p>
               </div>
 
@@ -380,7 +599,7 @@ export function LearnWorkspace({
                   className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
                 >
                   <ExternalLink className="h-3.5 w-3.5 text-[#312e81] dark:text-emerald-400" />
-                  <span>{medium === 'hi' ? 'पूरी टीचर प्लेलिस्ट खोलें' : 'Open Full Teacher Playlist'}</span>
+                  <span>{medium === 'hi' ? 'YouTube पर खोलें' : 'Open on YouTube'}</span>
                 </a>
 
                 <button

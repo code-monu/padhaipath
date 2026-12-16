@@ -33,19 +33,41 @@ export const STREAM_CATEGORIES: {
   },
 ];
 
-const VERIFIED_VIDEO_IDS = {
-  dsa: 'RBSGKlAvoiM',
-  dbms: 'kBwtbccrtlk',
-  sql: 'hlGoQC332VM',
-  os: '-Mq8Mm_NGxI',
-  physics12: 'GtN6qRR78A8',
-  bioNeet: 'DoUXVFfjJOs',
-  python: '_uQrJ0TkZlc',
-  ml: 'k9V3DapHEDA',
-  mlPart1: 'NEs0rpFelfz',
-  cyber: '2pOAzLVtSl8',
-  dataEng: 'iTCWgd38ZZ0',
-  analytics: 'HxMIsPrIyGQ',
+const VERIFIED_STREAM_VIDEOS = {
+  class1_8: ['ybVl7JeIELY', 'mxYoUDEgOXA', 'tCSgVnCKXTI'],
+  class9_10: ['bAgkFDvofTc', '1QomffH_B_w', 'pzvQQNs2qEk'],
+  class12_pcm: ['GtN6qRR78A8', 'ip6sNvps2Ew', 'R4rzDKQazKU'],
+  class12_pcb: ['9_bPLUwb5cw', 'GVGhQTpPn98', '6kFi9FaSqX8'],
+  commerce: ['EjXKYuxFlyM', 'b6FR2nsCz1I', 'crYHPknRygk'],
+  arts: ['N-GYrgjSQxA', 'uAvyX0qBGJU', 'oexfuaLWfkI'],
+  btech_cse: ['RBSGKlAvoiM', '-Mq8Mm_NGxI', 'hlGoQC332VM', 'CBYHwZcbD-s', 'kBwtbccrtlk'],
+  btech_it: ['_uQrJ0TkZlc', 'hlGoQC332VM', 'F2FmTdLtb_4'],
+  btech_aids: ['k9V3DapHEDA', 'i_LwzRVP7bg', '7eh4d6sabA0'],
+  btech_ece: ['pDELW2pIvWw', 'ViEnnOhp-Mc', 'rw3U87aVfhc'],
+  btech_ee: ['Ih92AK1D-2M', 'eH0Arl8Jc5A', 'V7EPvBVam5E'],
+  btech_me: ['iyKYcK0RC4A', 'onasOsX1h1o', 'aQf6Q8t1FQE'],
+  btech_ce: ['_0aaRDAdPTY', 'f24qqj5pTuQ', '_G6LG3KK8l4'],
+  btech_chem: ['dxBD0j2gzjo', 'IHRr34lcVlc'],
+  btech_aero: ['E3i_XHlVCeU', 'X1gEXs_gna4', 'edLnZgF9mUg'],
+  btech_bio: ['CDw4WPng2iE', 'qbXtN-AiThQ', 'SsozxmGX6cM'],
+  btech_auto: ['q5vgBPb8gSc', 'Qq11xSe0qqU', 'zYMzE4xnjtc'],
+  ssc: ['C70sLQtXuSA', 'F1COq_lmuEw', '1OuozWcMr6Q'],
+  dsssb: ['iWq5IWX0vaE', 'ul5PddynOAA', 'Ktst8RYcox8', 'I9Yj0vHPctM', '7DWKeHx1OSM'],
+  upsssc: ['BuRqN682XBs', 'wOvBGv5U4KI', '_ML61xU0iKA'],
+  banking: ['E-zSnD9C1UM', '7TnpuvGclTA', 'aTLa0LsMnk8'],
+  railway: ['_edtu2M0IlE', 'SjmDpJowAO0', 'fa84uRxlpbc'],
+  upsc: ['oHCadgblSqg', 'tnCwZsVP68U', 'rSZ69uc6qjw'],
+  state_psc: ['z3SyCwX5Riw', 'iSc23xf52U4', 'ws2xQAOZAHM'],
+  nda: ['ZxoDbAF2OCA', 'iNP_R9CZNRM', 'LE7DcyIP6UE'],
+  cds: ['cCc__lZZO40', '9ZPDsFbe59w', 'ADsPNWuhj6U'],
+  gate: ['6bMJAOMTLm0', '9e4jaDIQ53Y', 'em1RGTjsh-c'],
+  swe: ['F2FmTdLtb_4', 'soTfFFIQQ8U', 'Vnm-ycSfJx4'],
+  data_analyst: ['K_1aVbAH98Y', 'G77a3yeagHU', 'hlGoQC332VM', 'mN7yjgFOqI8'],
+  ai_ml: ['SIEaLBXr0rk', '7eh4d6sabA0', 'i_LwzRVP7bg'],
+  cyber: ['2pOAzLVtSl8', 'cDY8V_ipO4I', 'fNzpcB7ODxQ'],
+  airforce: ['gh2Uc6pkYmY', 'S4KtlQX_SUg', 'rSwFwlb2q54', '8olh3F-lb5g'],
+  neet: ['DoUXVFfjJOs', '5ynORYQ0daQ', 'gg2EqtiMn44'],
+  ca: ['YT2IYG77RT8', 'Qxb1JMmu62o', 'rP2w6_zHRYw'],
 };
 
 interface CourseSeed {
@@ -59,7 +81,7 @@ interface CourseSeed {
   playlistTopic: string;
   enTeacher: string;
   hiTeacher: string;
-  defaultVideoId: string;
+  videoIds: string[];
   roadmap: CourseRoadmap;
   modulePairs: [string, string][];
   trickEn: string;
@@ -76,22 +98,12 @@ interface CourseSeed {
 }
 
 function buildTenLectures(seed: CourseSeed): LectureItem[] {
-  const videoPool = [
-    seed.defaultVideoId,
-    VERIFIED_VIDEO_IDS.physics12,
-    VERIFIED_VIDEO_IDS.dsa,
-    VERIFIED_VIDEO_IDS.dbms,
-    VERIFIED_VIDEO_IDS.sql,
-    VERIFIED_VIDEO_IDS.os,
-    VERIFIED_VIDEO_IDS.python,
-    VERIFIED_VIDEO_IDS.ml,
-    VERIFIED_VIDEO_IDS.bioNeet,
-    VERIFIED_VIDEO_IDS.cyber,
-  ];
+  const pool =
+    seed.videoIds.length > 0 ? seed.videoIds : VERIFIED_STREAM_VIDEOS.dsssb;
 
   return seed.modulePairs.slice(0, 10).map(([enTopic, hiTopic], idx) => {
     const num = idx + 1;
-    const vid = idx === 0 ? seed.defaultVideoId : videoPool[idx % videoPool.length];
+    const vid = pool[idx % pool.length];
 
     return {
       id: `${seed.id}-lec-${num}`,
@@ -318,7 +330,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'NCERT Class 6 7 8 Maths Science',
     enTeacher: 'NCERT Foundation Series',
     hiTeacher: 'NCERT हिंदी माध्यम सीरीज',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.class1_8,
     roadmap: schoolRoadmap('Class 1–8'),
     modulePairs: [
       ['Number System, Factors & Fractions', 'संख्या पद्धति, गुणनखंड एवं भिन्न'],
@@ -346,7 +358,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Class 10 Maths Science NCERT One Shot',
     enTeacher: 'Board Toppers Batch',
     hiTeacher: 'बोर्ड टॉपर्स हिंदी बैच',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.class9_10,
     roadmap: schoolRoadmap('Class 9–10 Boards', 'https://www.cbse.gov.in'),
     modulePairs: [
       ['Real Numbers, Polynomials & Quadratics', 'वास्तविक संख्याएं, बहुपद एवं द्विघात समीकरण'],
@@ -374,7 +386,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Class 12 Physics Chemistry Maths NCERT',
     enTeacher: 'PCM Concept Masters',
     hiTeacher: 'PCM हिंदी माध्यम आचार्य',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.class12_pcm,
     roadmap: schoolRoadmap('PCM · Boards & JEE', 'https://jeemain.nta.nic.in'),
     modulePairs: [
       ['Electrostatics, Electric Field & Gauss Law', 'स्थिरवैद्युतिकी, विद्युत क्षेत्र एवं गॉस नियम'],
@@ -402,7 +414,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Class 12 Biology Physics Chemistry NCERT',
     enTeacher: 'NCERT Bio-Med Academy',
     hiTeacher: 'NCERT जीवविज्ञान हिंदी बैच',
-    defaultVideoId: VERIFIED_VIDEO_IDS.bioNeet,
+    videoIds: VERIFIED_STREAM_VIDEOS.class12_pcb,
     roadmap: schoolRoadmap('PCB · Boards & NEET', 'https://neet.nta.nic.in'),
     modulePairs: [
       ['Biological Classification & Cell Cycle', 'जीव जगत का वर्गीकरण एवं कोशिका चक्र'],
@@ -430,7 +442,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Class 12 Accountancy Economics Business Studies',
     enTeacher: 'Commerce Gurukul',
     hiTeacher: 'कॉमर्स गुरुकुल हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.commerce,
     roadmap: schoolRoadmap('Commerce · CUET & CA', 'https://cuet.nta.nic.in'),
     modulePairs: [
       ['Accounting Principles & Journal Entries', 'लेखांकन सिद्धांत एवं रोजनामचा प्रविष्टियाँ'],
@@ -458,7 +470,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Class 12 History Political Science Geography NCERT',
     enTeacher: 'Humanities Scholars',
     hiTeacher: 'मानविकी हिंदी क्लासेस',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.arts,
     roadmap: schoolRoadmap('Humanities · CUET & UPSC', 'https://cuet.nta.nic.in'),
     modulePairs: [
       ['Harappan Civilization to Mauryan Empire', 'हड़प्पा सभ्यता से मौर्य साम्राज्य'],
@@ -488,7 +500,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech CSE Data Structures DBMS Operating System',
     enTeacher: 'CS Placement & GATE Series',
     hiTeacher: 'CSE हिंदी प्लेसमेंट सीरीज',
-    defaultVideoId: VERIFIED_VIDEO_IDS.dsa,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_cse,
     roadmap: btechRoadmap('CSE'),
     modulePairs: [
       ['Time Complexity, Arrays & Recursion', 'समय जटिलता, ऐरे एवं रिकर्शन'],
@@ -516,7 +528,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech IT Software Engineering Web Cloud',
     enTeacher: 'TechStack University',
     hiTeacher: 'IT हिंदी लेक्चर सीरीज',
-    defaultVideoId: VERIFIED_VIDEO_IDS.sql,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_it,
     roadmap: btechRoadmap('IT'),
     modulePairs: [
       ['Object-Oriented Programming (Java/C++)', 'ऑब्जेक्ट ओरिएंटेड प्रोग्रामिंग (OOP)'],
@@ -544,7 +556,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech AI Data Science Machine Learning',
     enTeacher: 'Applied AI Faculty',
     hiTeacher: 'AI एवं डेटा साइंस हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.ml,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_aids,
     roadmap: btechRoadmap('AI & Data Science'),
     modulePairs: [
       ['Python, NumPy & Pandas Foundations', 'पायथन, NumPy एवं Pandas आधार'],
@@ -572,7 +584,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech ECE Digital Electronics Signals Systems',
     enTeacher: 'Core ECE Academy',
     hiTeacher: 'ECE हिंदी कोर क्लासेस',
-    defaultVideoId: VERIFIED_VIDEO_IDS.os,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_ece,
     roadmap: btechRoadmap('ECE'),
     modulePairs: [
       ['Network Theorems: Thevenin, Norton & KVL/KCL', 'नेटवर्क प्रमेय: थेवेनिन, नॉर्टन एवं KVL/KCL'],
@@ -600,7 +612,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech Electrical Engineering Machines Power Systems',
     enTeacher: 'PowerGrid Mentors',
     hiTeacher: 'इलेक्ट्रिकल हिंदी गुरु',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_ee,
     roadmap: btechRoadmap('Electrical'),
     modulePairs: [
       ['DC & AC Circuit Analysis + Phasors', 'DC व AC परिपथ विश्लेषण एवं फेज़र'],
@@ -628,7 +640,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech Mechanical Engineering Thermodynamics SOM',
     enTeacher: 'MechCore Institute',
     hiTeacher: 'मैकेनिकल हिंदी क्लासेस',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_me,
     roadmap: btechRoadmap('Mechanical'),
     modulePairs: [
       ['Engineering Mechanics: Forces, Friction & Trusses', 'यांत्रिकी: बल, घर्षण एवं ट्रस'],
@@ -656,7 +668,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech Civil Engineering Structural Soil Mechanics',
     enTeacher: 'Civil Infra Academy',
     hiTeacher: 'सिविल इंजीनियरिंग हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.dbms,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_ce,
     roadmap: btechRoadmap('Civil'),
     modulePairs: [
       ['Building Materials: Cement, Concrete & Bricks', 'निर्माण सामग्री: सीमेंट, कंक्रीट एवं ईंट'],
@@ -684,7 +696,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Chemical Engineering Mass Transfer CRE',
     enTeacher: 'ProcessEngg Studio',
     hiTeacher: 'केमिकल इंजीनियरिंग हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.dataEng,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_chem,
     roadmap: btechRoadmap('Chemical'),
     modulePairs: [
       ['Process Calculations: Material & Energy Balance', 'द्रव्यमान एवं ऊर्जा संतुलन गणनाएं'],
@@ -712,7 +724,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Aerospace Engineering Aerodynamics Propulsion',
     enTeacher: 'AeroDynamics Lab',
     hiTeacher: 'एयरोस्पेस हिंदी सीरीज',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_aero,
     roadmap: btechRoadmap('Aerospace'),
     modulePairs: [
       ['Standard Atmosphere & Flight Fundamentals', 'मानक वायुमंडल एवं उड़ान के मूल सिद्धांत'],
@@ -740,7 +752,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'BTech Biotechnology Bioprocess Genetics',
     enTeacher: 'BioTech Campus',
     hiTeacher: 'बायोटेक्नोलॉजी हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.bioNeet,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_bio,
     roadmap: btechRoadmap('Biotechnology'),
     modulePairs: [
       ['Cell Biology & Microbial Growth Kinetics', 'कोशिका जीवविज्ञान एवं सूक्ष्मजीव वृद्धि'],
@@ -768,7 +780,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Automobile Engineering IC Engines Vehicle Dynamics EV',
     enTeacher: 'AutoTech Engineering',
     hiTeacher: 'ऑटोमोबाइल इंजीनियरिंग हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.btech_auto,
     roadmap: btechRoadmap('Automobile'),
     modulePairs: [
       ['Automobile Chassis, Frame & Aerodynamics', 'ऑटोमोबाइल चेसिस, फ्रेम एवं वायुगतिकी'],
@@ -798,7 +810,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'SSC CGL CHSL MTS Full Course',
     enTeacher: 'SSC Selection Batch',
     hiTeacher: 'SSC सिलेक्शन हिंदी बैच',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.ssc,
     roadmap: {
       ladder: {
         en: [
@@ -849,7 +861,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'DSSSB MTS PRT TGT Full Course',
     enTeacher: 'DSSSB Target Batch',
     hiTeacher: 'DSSSB टारगेट हिंदी बैच',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.dsssb,
     roadmap: {
       ladder: {
         en: [
@@ -900,7 +912,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'UPSSSC PET Lekhpal UP GK Hindi DI',
     enTeacher: 'UP Exams Marathon',
     hiTeacher: 'UPSSSC हिंदी स्पेशल',
-    defaultVideoId: VERIFIED_VIDEO_IDS.dataEng,
+    videoIds: VERIFIED_STREAM_VIDEOS.upsssc,
     roadmap: {
       ladder: {
         en: [
@@ -951,7 +963,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'IBPS PO SBI Clerk Quant Reasoning Banking',
     enTeacher: 'Bankers Point',
     hiTeacher: 'बैंकिंग हिंदी क्लासेस',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.banking,
     roadmap: {
       ladder: {
         en: [
@@ -1002,7 +1014,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'RRB NTPC Group D Science Maths Reasoning',
     enTeacher: 'Railway Express Batch',
     hiTeacher: 'रेलवे एक्सप्रेस हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.railway,
     roadmap: {
       ladder: {
         en: [
@@ -1053,7 +1065,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'UPSC CSE Polity Economy Geography CSAT',
     enTeacher: 'Civil Services Foundation',
     hiTeacher: 'UPSC हिंदी माध्यम दृष्टि',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.upsc,
     roadmap: {
       ladder: {
         en: [
@@ -1104,7 +1116,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'UPPCS BPSC State PCS Complete GS',
     enTeacher: 'State PCS Officers Academy',
     hiTeacher: 'UPPCS / BPSC हिंदी माध्यम',
-    defaultVideoId: VERIFIED_VIDEO_IDS.dataEng,
+    videoIds: VERIFIED_STREAM_VIDEOS.state_psc,
     roadmap: {
       ladder: {
         en: [
@@ -1155,7 +1167,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'NDA Maths GAT Physics English',
     enTeacher: 'Defence Officers Prep',
     hiTeacher: 'NDA रक्षा अकादमी हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.nda,
     roadmap: {
       ladder: {
         en: [
@@ -1206,7 +1218,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'CDS English GS Elementary Maths',
     enTeacher: 'CDS Officers Batch',
     hiTeacher: 'CDS हिंदी तैयारी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.cds,
     roadmap: {
       ladder: {
         en: [
@@ -1257,7 +1269,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'GATE Engineering Mathematics General Aptitude',
     enTeacher: 'GATE Rankers Guild',
     hiTeacher: 'GATE रैंकर्स हिंदी',
-    defaultVideoId: VERIFIED_VIDEO_IDS.dbms,
+    videoIds: VERIFIED_STREAM_VIDEOS.gate,
     roadmap: {
       ladder: {
         en: [
@@ -1310,7 +1322,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Software Engineer Full Stack DSA System Design',
     enTeacher: 'Engineering Career Path',
     hiTeacher: 'सॉफ्टवेयर इंजीनियर हिंदी रोडमैप',
-    defaultVideoId: VERIFIED_VIDEO_IDS.dsa,
+    videoIds: VERIFIED_STREAM_VIDEOS.swe,
     roadmap: {
       ladder: {
         en: [
@@ -1361,7 +1373,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Data Analyst SQL Excel Python Power BI',
     enTeacher: 'Data Career Studio',
     hiTeacher: 'डेटा एनालिस्ट हिंदी कोर्स',
-    defaultVideoId: VERIFIED_VIDEO_IDS.sql,
+    videoIds: VERIFIED_STREAM_VIDEOS.data_analyst,
     roadmap: {
       ladder: {
         en: [
@@ -1412,7 +1424,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'AI ML Engineer Python PyTorch Deep Learning',
     enTeacher: 'ML Engineering Guild',
     hiTeacher: 'AI/ML हिंदी मास्टरक्लास',
-    defaultVideoId: VERIFIED_VIDEO_IDS.ml,
+    videoIds: VERIFIED_STREAM_VIDEOS.ai_ml,
     roadmap: {
       ladder: {
         en: [
@@ -1463,7 +1475,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Cyber Security Ethical Hacking Networking OWASP',
     enTeacher: 'CyberDefense Academy',
     hiTeacher: 'साइबर सुरक्षा हिंदी कोर्स',
-    defaultVideoId: VERIFIED_VIDEO_IDS.cyber,
+    videoIds: VERIFIED_STREAM_VIDEOS.cyber,
     roadmap: {
       ladder: {
         en: [
@@ -1514,7 +1526,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'Indian Airforce Agniveer Vayu AFCAT',
     enTeacher: 'Vayu Sena Mentors',
     hiTeacher: 'वायुसेना हिंदी तैयारी बैच',
-    defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    videoIds: VERIFIED_STREAM_VIDEOS.airforce,
     roadmap: {
       ladder: {
         en: [
@@ -1565,7 +1577,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'NEET UG Biology Physics Chemistry NCERT',
     enTeacher: 'NEET Toppers Guild',
     hiTeacher: 'NEET हिंदी माध्यम मिशन',
-    defaultVideoId: VERIFIED_VIDEO_IDS.bioNeet,
+    videoIds: VERIFIED_STREAM_VIDEOS.neet,
     roadmap: {
       ladder: {
         en: [
@@ -1616,7 +1628,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     playlistTopic: 'CA Foundation Accounting Business Laws',
     enTeacher: 'ICAI Scholar Circle',
     hiTeacher: 'CA हिंदी एवं द्विभाषी बैच',
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.ca,
     roadmap: {
       ladder: {
         en: [
@@ -1702,7 +1714,7 @@ export function createDynamicCourse(rawQuery: string): CourseItem {
     playlistTopic: cleanName,
     enTeacher: `${cleanName} Teacher Playlist`,
     hiTeacher: `${cleanName} हिंदी प्लेलिस्ट`,
-    defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    videoIds: VERIFIED_STREAM_VIDEOS.dsssb,
     roadmap: {
       ladder: {
         en: [
