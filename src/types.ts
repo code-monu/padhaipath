@@ -1,5 +1,5 @@
 export type Medium = 'hi' | 'en';
-export type MainTab = 'learn' | 'rank' | 'monitor' | 'bazaar';
+export type MainTab = 'learn' | 'report' | 'bazaar';
 export type StreamCategoryId = 'school' | 'btech' | 'govt' | 'career';
 
 export interface BilingualText {
@@ -12,6 +12,7 @@ export interface LectureItem {
   number: number;
   title: BilingualText;
   duration: string;
+  videoId: string;
   playlistTopic: string;
   keyPoints: {
     en: string[];
@@ -87,7 +88,7 @@ export interface QuizResultRecord {
 export interface ExamCountdown {
   id: string;
   name: string;
-  date: string; // YYYY-MM-DD
+  date: string;
 }
 
 export interface BazaarListing {

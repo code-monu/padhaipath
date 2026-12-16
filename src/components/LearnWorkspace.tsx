@@ -14,6 +14,8 @@ import {
   MessageSquare,
   Award,
   Sparkles,
+  ExternalLink,
+  Video,
 } from 'lucide-react';
 import {
   COURSES,
@@ -34,6 +36,8 @@ import { QuizAndCertificate } from './QuizAndCertificate.tsx';
 
 interface LearnWorkspaceProps {
   medium: Medium;
+  activeCourse: CourseItem | null;
+  onSelectCourse: (course: CourseItem | null) => void;
   favoritePlaylists: FavoritePlaylist[];
   onToggleFavorite: (fav: FavoritePlaylist) => void;
   completedLectures: string[];
@@ -50,6 +54,8 @@ type VideoSubTab = 'notes' | 'handwritten' | 'doubt' | 'quiz';
 
 export function LearnWorkspace({
   medium,
+  activeCourse,
+  onSelectCourse,
   favoritePlaylists,
   onToggleFavorite,
   completedLectures,
@@ -61,13 +67,17 @@ export function LearnWorkspace({
   onToggleMastered,
   onQuizComplete,
 }: LearnWorkspaceProps) {
-  const [selectedCategory, setSelectedCategory] = useState<StreamCategoryId>('govt');
+  const [selectedCategory, setSelectedCategory] = useState<StreamCategoryId>('school');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeCourse, setActiveCourse] = useState<CourseItem | null>(null);
   const [activeLectureIdx, setActiveLectureIdx] = useState(0);
   const [videoTab, setVideoTab] = useState<VideoSubTab>('notes');
   const [showSimpleExample, setShowSimpleExample] = useState(true);
   const [isSpeaking, setIsSpeaking] = useState(false);
+
+  // Teacher playlist search controls inside video workspace
+  const [playlistInput, setPlaylistInput] = useState('');
+  const [playerMode, setPlayerMode] = useState<'video' | 'playlistSearch'>('video');
+  const [activePlaylistQuery, setActivePlaylistQuery] = useState('');
 
   useEffect(() => {
     return () => {
@@ -77,11 +87,22 @@ export function LearnWorkspace({
     };
   }, [activeCourse?.id, activeLectureIdx, medium]);
 
+  useEffect(() => {
+    if (activeCourse) {
+      const lec = activeCourse.lectures[activeLectureIdx] || activeCourse.lectures[0];
+      const suffix = medium === 'hi' ? 'hindi medium' : 'english';
+      const defaultTopic = `${lec.playlistTopic} ${suffix}`;
+      setPlaylistInput(defaultTopic);
+      setActivePlaylistQuery(`${defaultTopic} full course playlist`);
+      setPlayerMode('video');
+    }
+  }, [activeCourse?.id, activeLectureIdx, medium]);
+
   const filteredCategoryCourses = COURSES.filter((c) => c.category === selectedCategory);
   const searchMatches = findMatchingCourses(searchQuery);
 
   function openCourse(course: CourseItem) {
-    setActiveCourse(course);
+    onSelectCourse(course);
     setActiveLectureIdx(0);
     setVideoTab('notes');
     setSearchQuery('');
@@ -96,6 +117,14 @@ export function LearnWorkspace({
     } else {
       openCourse(createDynamicCourse(q));
     }
+  }
+
+  function handleTeacherPlaylistSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const topic = playlistInput.trim();
+    if (!topic) return;
+    setActivePlaylistQuery(`${topic} full course playlist`);
+    setPlayerMode('playlistSearch');
   }
 
   function handleAudioToggle(textToRead: string) {
@@ -118,9 +147,17 @@ export function LearnWorkspace({
   if (activeCourse) {
     const lecture = activeCourse.lectures[activeLectureIdx] || activeCourse.lectures[0];
     const mediumSuffix = medium === 'hi' ? 'hindi medium' : 'english';
-    const playlistSearchQuery = `${lecture.playlistTopic} ${mediumSuffix} full course playlist`;
-    const embedUrl = `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(
-      playlistSearchQuery
+    const fallbackSearchQuery =
+      playlistInput.trim() || `${lecture.playlistTopic} ${mediumSuffix} full course playlist`;
+
+    const directEmbedUrl = `https://www.youtube-nocookie.com/embed/${lecture.videoId}?rel=0`;
+    const playlistSearchEmbedUrl = `https://www.youtube-nocookie.com/embed?listType=search&list=${encodeURIComponent(
+      activePlaylistQuery || `${fallbackSearchQuery} full course playlist`
+    )}`;
+    const activeEmbedSrc = playerMode === 'playlistSearch' ? playlistSearchEmbedUrl : directEmbedUrl;
+
+    const youtubeExternalUrl = `https://www.youtube.com/results?search_query=${encodeURIComponent(
+      `${fallbackSearchQuery} full course playlist`
     )}`;
 
     const favId = `${activeCourse.id}-${lecture.id}`;
@@ -143,18 +180,19 @@ export function LearnWorkspace({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setActiveCourse(null)}
+              onClick={() => onSelectCourse(null)}
               className="flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 cursor-pointer"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{medium === 'hi' ? 'सभी कोर्स' : 'All Streams'}</span>
+              <span>{medium === 'hi' ? 'सभी कोर्स' : 'Back to Home'}</span>
             </button>
             <div>
               <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
                 {activeCourse.title[medium]}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {activeCourse.teacherChannel[medium]} · {activeCourse.streamTag[medium]}
+                {activeCourse.teacherChannel[medium]} · {activeCourse.lectures.length}{' '}
+                {medium === 'hi' ? 'लेक्चर' : 'Lectures'}
               </p>
             </div>
           </div>
@@ -167,7 +205,7 @@ export function LearnWorkspace({
                 courseId: activeCourse.id,
                 courseTitle: activeCourse.title[medium],
                 lectureTitle: lecture.title[medium],
-                playlistQuery: playlistSearchQuery,
+                playlistQuery: fallbackSearchQuery,
                 medium,
                 savedAt: new Date().toLocaleDateString(),
               })
@@ -195,59 +233,115 @@ export function LearnWorkspace({
           </button>
         </div>
 
-        {/* 2-Zone Video + Sequential Playlist Split */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-stretch no-print">
-          <div className="lg:col-span-8 flex flex-col">
+        {/* Video Player + 10-Lecture Queue */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start no-print">
+          <div className="lg:col-span-8 space-y-3">
+            {/* Search Teacher Full Playlist Bar */}
+            <form
+              onSubmit={handleTeacherPlaylistSearch}
+              className="flex flex-col sm:flex-row gap-2 rounded-xl border border-slate-200 bg-white p-2.5 dark:border-slate-800 dark:bg-slate-900"
+            >
+              <div className="relative flex-1">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="text"
+                  value={playlistInput}
+                  onChange={(e) => setPlaylistInput(e.target.value)}
+                  placeholder={
+                    medium === 'hi'
+                      ? 'टीचर या विषय लिखें (जैसे: Khan Sir Polity, Physics Wallah)...'
+                      : 'Enter teacher or topic (e.g. Gate Smashers DBMS, Physics Wallah)...'
+                  }
+                  className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-xs sm:text-sm text-slate-900 focus:border-[#312e81] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="submit"
+                  className="rounded-lg bg-[#312e81] px-3.5 py-2 text-xs font-semibold text-white hover:bg-indigo-800 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  {medium === 'hi' ? 'टीचर फुल प्लेलिस्ट खोजें' : 'Search Teacher Full Playlist'}
+                </button>
+                {playerMode === 'playlistSearch' && (
+                  <button
+                    type="button"
+                    onClick={() => setPlayerMode('video')}
+                    className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 cursor-pointer whitespace-nowrap"
+                  >
+                    <Video className="h-3.5 w-3.5" />
+                    <span>{medium === 'hi' ? 'लेक्चर वीडियो' : 'Lesson Video'}</span>
+                  </button>
+                )}
+              </div>
+            </form>
+
+            {/* Video Embed */}
             <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-slate-800">
               <iframe
-                key={embedUrl}
-                src={embedUrl}
+                key={activeEmbedSrc}
+                src={activeEmbedSrc}
                 title={lecture.title[medium]}
                 className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
                 allowFullScreen
               />
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+
+            {/* Video Controls & Fallback Open Full Teacher Playlist Button */}
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
+              <div className="min-w-0">
+                <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
                   {lecture.title[medium]}
                 </h2>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {medium === 'hi' ? 'क्रमिक प्लेलिस्ट' : 'Sequential Course Playlist'} · {lecture.duration}
+                  {medium === 'hi' ? 'लेक्चर' : 'Lecture'} {lecture.number}/10 · {lecture.duration}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => onToggleLectureComplete(lecture.id)}
-                className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                  isLectureDone
-                    ? 'bg-emerald-600 text-white'
-                    : 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
-                }`}
-              >
-                <CheckCircle2 className="h-4 w-4" />
-                <span>
-                  {isLectureDone
-                    ? medium === 'hi' ? 'लेक्चर पूर्ण' : 'Lecture Completed'
-                    : medium === 'hi' ? 'पूर्ण चिह्नित करें' : 'Mark Completed'}
-                </span>
-              </button>
+
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <a
+                  href={youtubeExternalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-[#312e81] dark:text-emerald-400" />
+                  <span>{medium === 'hi' ? 'पूरी टीचर प्लेलिस्ट खोलें' : 'Open Full Teacher Playlist'}</span>
+                </a>
+
+                <button
+                  type="button"
+                  onClick={() => onToggleLectureComplete(lecture.id)}
+                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    isLectureDone
+                      ? 'bg-[#10b981] text-white'
+                      : 'bg-[#312e81] text-white hover:bg-indigo-800'
+                  }`}
+                >
+                  <CheckCircle2 className="h-4 w-4" />
+                  <span>
+                    {isLectureDone
+                      ? medium === 'hi' ? 'पूर्ण हो गया ✓' : 'Completed ✓'
+                      : medium === 'hi' ? 'पूर्ण चिह्नित करें' : 'Mark Completed'}
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Sequential Lecture Queue */}
+          {/* 10 Sequential Lectures Sidebar */}
           <aside className="lg:col-span-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 flex flex-col">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3 dark:border-slate-800">
               <h3 className="text-sm font-bold text-slate-900 dark:text-white">
-                {medium === 'hi' ? 'क्रमिक लेक्चर सूची' : 'Sequential Teacher Playlist'}
+                {medium === 'hi' ? '10 क्रमिक लेक्चर' : '10 Sequential Lectures'}
               </h3>
-              <span className="text-xs font-mono-tabular text-slate-500 dark:text-slate-400">
+              <span className="text-xs font-mono-tabular font-semibold text-[#10b981]">
                 {activeCourse.lectures.filter((l) => completedLectures.includes(l.id)).length}/
                 {activeCourse.lectures.length}
               </span>
             </div>
-            <div className="mt-3 space-y-2 flex-1">
+            <div className="mt-3 max-h-[430px] overflow-y-auto space-y-2 pr-1">
               {activeCourse.lectures.map((item, idx) => {
                 const active = idx === activeLectureIdx;
                 const done = completedLectures.includes(item.id);
@@ -256,7 +350,7 @@ export function LearnWorkspace({
                     key={item.id}
                     type="button"
                     onClick={() => setActiveLectureIdx(idx)}
-                    className={`flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer ${
+                    className={`flex w-full items-start gap-3 rounded-lg border p-2.5 text-left transition-colors cursor-pointer ${
                       active
                         ? 'border-[#312e81] bg-indigo-50/70 dark:border-emerald-500 dark:bg-indigo-950/40'
                         : 'border-slate-200 bg-white hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:hover:bg-slate-800/70'
@@ -277,8 +371,8 @@ export function LearnWorkspace({
                       <p className="text-xs font-semibold leading-snug text-slate-900 dark:text-white">
                         {item.title[medium]}
                       </p>
-                      <p className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
-                        {item.duration} · {medium === 'hi' ? 'लेक्चर' : 'Lecture'} {item.number}
+                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+                        {item.duration}
                       </p>
                     </div>
                   </button>
@@ -385,7 +479,6 @@ export function LearnWorkspace({
                   </button>
                 </div>
 
-                {/* Print / Notes Sheet */}
                 <div className="space-y-4">
                   <div className="border-b border-slate-200 pb-3 dark:border-slate-800">
                     <p className="text-xs font-semibold text-[#10b981]">
@@ -496,18 +589,19 @@ export function LearnWorkspace({
     );
   }
 
+  // ================= CLEAN HOME SCREEN =================
   return (
     <div className="space-y-8">
-      {/* Instant Exam Search Hero */}
+      {/* Search Any Exam/Topic Bar */}
       <section className="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 dark:border-slate-800 dark:bg-slate-900">
         <div className="max-w-3xl space-y-4">
           <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white text-balance">
             {medium === 'hi'
-              ? 'अपनी परीक्षा या विषय खोजें और तुरंत पढ़ाई शुरू करें'
-              : 'Search any exam, class, or career path to open its study workspace'}
+              ? 'कोई भी परीक्षा या विषय खोजें और पढ़ाई शुरू करें'
+              : 'Search any exam or topic to start learning'}
           </h1>
 
-          <form onSubmit={handleInstantSearchSubmit} className="relative flex flex-col sm:flex-row gap-2.5">
+          <form onSubmit={handleInstantSearchSubmit} className="flex flex-col sm:flex-row gap-2.5">
             <div className="relative flex-1">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
@@ -516,8 +610,8 @@ export function LearnWorkspace({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={
                   medium === 'hi'
-                    ? 'कोई भी परीक्षा लिखें (जैसे: DSSSB MTS, Class 12 PCM, BTech CSE, NEET)...'
-                    : 'Instant Exam Search (e.g. DSSSB MTS, Class 12 PCM, BTech CSE, UPSC, NEET)...'
+                    ? 'कोई भी परीक्षा/विषय लिखें (जैसे: DSSSB MTS, BTech Automobile, SSC CGL, NEET)...'
+                    : 'Search Any Exam/Topic (e.g. DSSSB MTS, BTech Automobile, SSC CGL, NEET)...'
                 }
                 className="w-full rounded-xl border border-slate-300 bg-slate-50 py-3 pl-10 pr-4 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#312e81] focus:bg-white focus:outline-none dark:border-slate-700 dark:bg-slate-950 dark:text-white dark:focus:border-emerald-500"
               />
@@ -526,11 +620,11 @@ export function LearnWorkspace({
               type="submit"
               className="rounded-xl bg-[#312e81] px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
             >
-              {medium === 'hi' ? 'अध्ययन शुरू करें' : 'Open Study Workspace'}
+              {medium === 'hi' ? '10-लेक्चर कोर्स खोलें' : 'Open 10-Lecture Course'}
             </button>
           </form>
 
-          {/* Instant Search Dropdown Matches */}
+          {/* Instant Live Search Results */}
           {searchQuery.trim().length > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-950 space-y-2">
               {searchMatches.slice(0, 5).map((course) => (
@@ -545,7 +639,7 @@ export function LearnWorkspace({
                       {course.title[medium]}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {course.streamTag[medium]}
+                      {course.streamTag[medium]} · 10 {medium === 'hi' ? 'लेक्चर' : 'Lectures'}
                     </p>
                   </div>
                   <PlayCircle className="h-4 w-4 text-[#10b981] shrink-0" />
@@ -560,13 +654,13 @@ export function LearnWorkspace({
                   <div>
                     <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-200">
                       {medium === 'hi'
-                        ? `"${searchQuery}" के लिए नया स्टडी वर्कस्पेस खोलें`
-                        : `Create & open study workspace for "${searchQuery}"`}
+                        ? `"${searchQuery}" के लिए 10-लेक्चर कोर्स खोलें`
+                        : `Open 10-lecture course for "${searchQuery}"`}
                     </p>
                     <p className="text-xs text-emerald-700 dark:text-emerald-400">
                       {medium === 'hi'
-                        ? 'क्रमिक प्लेलिस्ट, नोट्स, AI डाउट और क्विज़ सहित'
-                        : 'Includes sequential playlist, PDF notes, AI doubt & quiz'}
+                        ? 'वीडियो, PDF नोट्स, AI डाउट व क्विज़ सहित'
+                        : 'Includes sequential lectures, PDF notes, AI doubt & quiz'}
                     </p>
                   </div>
                   <PlayCircle className="h-5 w-5 text-emerald-600 shrink-0" />
@@ -574,35 +668,77 @@ export function LearnWorkspace({
               )}
             </div>
           )}
-
-          {/* Quick Exam Shortcuts */}
-          <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-            <span className="font-medium text-slate-500 dark:text-slate-400">
-              {medium === 'hi' ? 'लोकप्रिय:' : 'Quick open:'}
-            </span>
-            {['dsssb', 'class-12-pcm', 'btech-cse', 'ssc', 'career-neet'].map((id) => {
-              const found = COURSES.find((c) => c.id === id);
-              if (!found) return null;
-              return (
-                <button
-                  key={found.id}
-                  type="button"
-                  onClick={() => openCourse(found)}
-                  className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 font-medium text-slate-700 hover:border-[#312e81] hover:text-[#312e81] dark:border-slate-800 dark:bg-slate-950 dark:text-slate-300 dark:hover:border-emerald-500 cursor-pointer"
-                >
-                  {found.title[medium]}
-                </button>
-              );
-            })}
-          </div>
         </div>
       </section>
 
-      {/* Saved Favorite Teacher Playlists */}
+      {/* Clean Category Cards & Selected Stream Courses */}
+      <section className="space-y-5">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {STREAM_CATEGORIES.map((cat) => {
+            const active = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedCategory(cat.id)}
+                className={`rounded-xl border p-4 text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#312e81] bg-[#312e81] text-white'
+                    : 'border-slate-200 bg-white text-slate-800 hover:border-[#312e81] dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-emerald-500'
+                }`}
+              >
+                <div className="font-display text-base font-bold">{cat.label[medium]}</div>
+                <div
+                  className={`mt-1 text-xs ${
+                    active ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
+                  }`}
+                >
+                  {cat.countLabel[medium]}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {filteredCategoryCourses.map((course) => {
+            const doneCount = course.lectures.filter((l) => completedLectures.includes(l.id)).length;
+            return (
+              <button
+                key={course.id}
+                type="button"
+                onClick={() => openCourse(course)}
+                className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 text-left hover:border-[#312e81] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500 transition-colors cursor-pointer"
+              >
+                <div>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                    {course.lectures.length} {medium === 'hi' ? 'लेक्चर' : 'Lectures'}
+                    {doneCount > 0 && ` · ${doneCount}/10 ${medium === 'hi' ? 'पूर्ण' : 'done'}`}
+                  </p>
+                  <h3 className="mt-1.5 font-display text-base font-bold text-slate-900 group-hover:text-[#312e81] dark:text-white dark:group-hover:text-emerald-400">
+                    {course.title[medium]}
+                  </h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
+                    {course.streamTag[medium]}
+                  </p>
+                </div>
+                <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-[#10b981] dark:border-slate-800">
+                  <span>
+                    {medium === 'hi' ? 'क्लास शुरू करें' : 'Start Learning'}
+                  </span>
+                  <PlayCircle className="h-4 w-4" />
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Saved Favorite Teacher Playlists (Shown cleanly at bottom only if saved) */}
       {favoritePlaylists.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-            {medium === 'hi' ? 'आपकी पसंदीदा टीचर प्लेलिस्ट' : 'Saved Favorite Teacher Playlists'}
+          <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+            {medium === 'hi' ? 'सेव की गई पसंदीदा प्लेलिस्ट' : 'Saved Favorite Teacher Playlists'}
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {favoritePlaylists.map((fav) => (
@@ -624,7 +760,7 @@ export function LearnWorkspace({
                     {fav.courseTitle}
                   </p>
                   <p className="truncate text-xs text-slate-500 dark:text-slate-400">
-                    {fav.lectureTitle} · {fav.savedAt}
+                    {fav.lectureTitle}
                   </p>
                 </button>
                 <button
@@ -640,66 +776,6 @@ export function LearnWorkspace({
           </div>
         </section>
       )}
-
-      {/* 4 Stream Categories */}
-      <section className="space-y-5">
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3 dark:border-slate-800">
-          {STREAM_CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setSelectedCategory(cat.id)}
-                className={`rounded-xl px-4 py-2.5 text-left transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-[#312e81] text-white'
-                    : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800'
-                }`}
-              >
-                <div className="text-sm font-bold whitespace-nowrap">{cat.label[medium]}</div>
-                <div
-                  className={`text-[11px] whitespace-nowrap ${
-                    active ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
-                  }`}
-                >
-                  {cat.countLabel[medium]}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filteredCategoryCourses.map((course) => (
-            <button
-              key={course.id}
-              type="button"
-              onClick={() => openCourse(course)}
-              className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 text-left hover:border-[#312e81] dark:border-slate-800 dark:bg-slate-900 dark:hover:border-emerald-500 transition-colors cursor-pointer"
-            >
-              <div>
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                  {course.teacherChannel[medium]} · {course.lectures.length}{' '}
-                  {medium === 'hi' ? 'लेक्चर' : 'Lectures'}
-                </p>
-                <h3 className="mt-1.5 font-display text-base font-bold text-slate-900 group-hover:text-[#312e81] dark:text-white dark:group-hover:text-emerald-400">
-                  {course.title[medium]}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-                  {course.streamTag[medium]}
-                </p>
-              </div>
-              <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs font-semibold text-[#10b981] dark:border-slate-800">
-                <span>
-                  {medium === 'hi' ? 'प्लेलिस्ट, नोट्स व क्विज़ खोलें' : 'Open Playlist, Notes & Quiz'}
-                </span>
-                <PlayCircle className="h-4 w-4" />
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

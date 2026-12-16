@@ -4,6 +4,7 @@ import type { MainTab, Medium } from '../types.ts';
 interface HeaderProps {
   activeTab: MainTab;
   onTabChange: (tab: MainTab) => void;
+  onHomeClick: () => void;
   medium: Medium;
   onMediumChange: (medium: Medium) => void;
   darkMode: boolean;
@@ -11,15 +12,14 @@ interface HeaderProps {
 }
 
 const NAV_TABS: { id: MainTab; label: string }[] = [
-  { id: 'learn', label: 'Learn' },
-  { id: 'rank', label: 'District Rank' },
-  { id: 'monitor', label: 'Study Monitor' },
-  { id: 'bazaar', label: 'Books Bazaar' },
+  { id: 'report', label: '📊 Report Card' },
+  { id: 'bazaar', label: '📖 Books Bazaar' },
 ];
 
 export function Header({
   activeTab,
   onTabChange,
+  onHomeClick,
   medium,
   onMediumChange,
   darkMode,
@@ -28,11 +28,11 @@ export function Header({
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:gap-8">
-        {/* Zone 1: Brand Wordmark (No taglines) */}
+        {/* Brand Wordmark (No taglines) */}
         <button
           type="button"
-          onClick={() => onTabChange('learn')}
-          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 rounded-md"
+          onClick={onHomeClick}
+          className="flex items-center gap-2.5 whitespace-nowrap shrink-0 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 rounded-md cursor-pointer"
         >
           <span
             aria-hidden="true"
@@ -48,11 +48,8 @@ export function Header({
           </span>
         </button>
 
-        {/* Zone 2: 4 Navigation Tabs */}
-        <nav
-          aria-label="Primary navigation"
-          className="hidden md:flex items-center gap-6"
-        >
+        {/* Clean Nav Tabs */}
+        <nav aria-label="Primary navigation" className="hidden md:flex items-center gap-6">
           {NAV_TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -78,7 +75,7 @@ export function Header({
           })}
         </nav>
 
-        {/* Zone 3: Medium Switch + Theme Toggle */}
+        {/* Medium Toggle + Theme Button */}
         <div className="flex items-center gap-2 shrink-0">
           <div
             role="group"
@@ -126,6 +123,15 @@ export function Header({
         aria-label="Mobile navigation"
         className="flex md:hidden items-center justify-around border-t border-slate-200 px-2 py-1.5 dark:border-slate-800"
       >
+        <button
+          type="button"
+          onClick={onHomeClick}
+          className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 ${
+            activeTab === 'learn' ? 'bg-[#312e81] text-white' : 'text-slate-600 dark:text-slate-400'
+          }`}
+        >
+          {medium === 'hi' ? 'कोर्स' : 'Courses'}
+        </button>
         {NAV_TABS.map((tab) => {
           const isActive = activeTab === tab.id;
           return (
@@ -133,7 +139,7 @@ export function Header({
               key={tab.id}
               type="button"
               onClick={() => onTabChange(tab.id)}
-              className={`rounded-md px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+              className={`rounded-md px-3 py-1.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 isActive
                   ? 'bg-[#312e81] text-white'
                   : 'text-slate-600 dark:text-slate-400'

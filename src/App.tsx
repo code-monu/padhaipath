@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Header } from './components/Header.tsx';
 import { LearnWorkspace } from './components/LearnWorkspace.tsx';
-import { DistrictRankTab } from './components/DistrictRankTab.tsx';
-import { StudyMonitorTab } from './components/StudyMonitorTab.tsx';
+import { ReportCardTab } from './components/ReportCardTab.tsx';
 import { BooksBazaarTab } from './components/BooksBazaarTab.tsx';
 import { useLocalStorage } from './hooks/useLocalStorage.ts';
 import {
   DEFAULT_BAZAAR_LISTINGS,
-  DEFAULT_EXAM_COUNTDOWNS,
   DISTRICT_LEADERBOARD_SEED,
 } from './data/locationAndBazaar.ts';
 import type {
   BazaarListing,
-  ExamCountdown,
+  CourseItem,
   FavoritePlaylist,
   MainTab,
   Medium,
@@ -22,10 +20,21 @@ import type {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<MainTab>('learn');
+  const [activeCourse, setActiveCourse] = useState<CourseItem | null>(null);
+
   const [medium, setMedium] = useLocalStorage<Medium>('padhaipath_medium', 'en');
   const [darkMode, setDarkMode] = useLocalStorage<boolean>('padhaipath_dark', false);
 
   const [studentName, setStudentName] = useLocalStorage<string>('padhaipath_student_name', '');
+  const [userTargetExam, setUserTargetExam] = useLocalStorage<string>(
+    'padhaipath_target_exam',
+    'DSSSB MTS'
+  );
+  const [dailyStudyHours, setDailyStudyHours] = useLocalStorage<number>(
+    'padhaipath_daily_hours',
+    4
+  );
+
   const [favoritePlaylists, setFavoritePlaylists] = useLocalStorage<FavoritePlaylist[]>(
     'padhaipath_favorites',
     []
@@ -50,26 +59,12 @@ export default function App() {
     'Barabanki'
   );
   const [selectedCity, setSelectedCity] = useLocalStorage<string>('padhaipath_city', 'Nawabganj');
-  const [userTargetExam, setUserTargetExam] = useLocalStorage<string>(
-    'padhaipath_target_exam',
-    'DSSSB MTS'
-  );
 
   // Study Monitor state
-  const [studyMinutesToday, setStudyMinutesToday] = useLocalStorage<number>(
-    'padhaipath_study_mins',
-    50
-  );
   const [pomodoroSessions, setPomodoroSessions] = useLocalStorage<number>(
     'padhaipath_pomodoro_sessions',
     2
   );
-  const [countdowns, setCountdowns] = useLocalStorage<ExamCountdown[]>(
-    'padhaipath_countdowns',
-    DEFAULT_EXAM_COUNTDOWNS
-  );
-  const [parentPhone, setParentPhone] = useLocalStorage<string>('padhaipath_parent_phone', '');
-  const [parentEmail, setParentEmail] = useLocalStorage<string>('padhaipath_parent_email', '');
 
   // Books Bazaar state
   const [bazaarListings, setBazaarListings] = useLocalStorage<BazaarListing[]>(
@@ -85,9 +80,12 @@ export default function App() {
   const userPoints =
     220 + completedLectures.length * 50 + pomodoroSessions * 30 + passedQuizCount * 100;
 
-  const districtPeers = DISTRICT_LEADERBOARD_SEED[selectedDistrict] || [];
-  const rankNumber = districtPeers.filter((p) => p.points > userPoints).length + 1;
-  const userRankDisplay = `#${rankNumber} in ${selectedDistrict}`;
+  // Ensure DistrictRankTab seed reference stays consistent
+  void DISTRICT_LEADERBOARD_SEED;
+
+  const activeCourseVideosCompleted = activeCourse
+    ? activeCourse.lectures.filter((l) => completedLectures.includes(l.id)).length
+    : 0;
 
   function handleToggleFavorite(fav: FavoritePlaylist) {
     setFavoritePlaylists((prev) =>
@@ -118,15 +116,19 @@ export default function App() {
   }
 
   function handleLogPomodoro(minutes: number) {
-    setStudyMinutesToday((prev) => prev + minutes);
     setPomodoroSessions((prev) => prev + 1);
+    setDailyStudyHours((prev) => Number((prev + minutes / 60).toFixed(1)));
   }
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 transition-colors">
       <Header
         activeTab={activeTab}
-        onTabChange={setActiveTab}
+        onTabChange={(tab) => setActiveTab(tab)}
+        onHomeClick={() => {
+          setActiveTab('learn');
+          setActiveCourse(null);
+        }}
         medium={medium}
         onMediumChange={setMedium}
         darkMode={darkMode}
@@ -137,6 +139,13 @@ export default function App() {
         {activeTab === 'learn' && (
           <LearnWorkspace
             medium={medium}
+            activeCourse={activeCourse}
+            onSelectCourse={(course) => {
+              setActiveCourse(course);
+              if (course) {
+                setUserTargetExam(course.title[medium]);
+              }
+            }}
             favoritePlaylists={favoritePlaylists}
             onToggleFavorite={handleToggleFavorite}
             completedLectures={completedLectures}
@@ -150,10 +159,18 @@ export default function App() {
           />
         )}
 
-        {activeTab === 'rank' && (
-          <DistrictRankTab
+        {activeTab === 'report' && (
+          <ReportCardTab
             medium={medium}
             studentName={studentName}
+            onStudentNameChange={setStudentName}
+            targetExam={userTargetExam}
+            onTargetExamChange={setUserTargetExam}
+            dailyStudyHours={dailyStudyHours}
+            onDailyStudyHoursChange={setDailyStudyHours}
+            completedLectures={completedLectures}
+            activeCourseVideosCompleted={activeCourseVideosCompleted}
+            quizResults={quizResults}
             selectedState={selectedState}
             selectedDistrict={selectedDistrict}
             selectedCity={selectedCity}
@@ -163,32 +180,8 @@ export default function App() {
               setSelectedCity(city);
             }}
             userPoints={userPoints}
-            userTargetExam={userTargetExam}
-            onTargetExamChange={setUserTargetExam}
-          />
-        )}
-
-        {activeTab === 'monitor' && (
-          <StudyMonitorTab
-            medium={medium}
-            studentName={studentName}
-            selectedDistrict={selectedDistrict}
-            selectedCity={selectedCity}
-            userRankDisplay={userRankDisplay}
-            studyMinutesToday={studyMinutesToday}
             pomodoroSessions={pomodoroSessions}
             onLogPomodoro={handleLogPomodoro}
-            countdowns={countdowns}
-            onAddCountdown={(item) => setCountdowns((prev) => [...prev, item])}
-            onDeleteCountdown={(id) =>
-              setCountdowns((prev) => prev.filter((item) => item.id !== id))
-            }
-            quizzesPassed={passedQuizCount}
-            completedLecturesCount={completedLectures.length}
-            parentPhone={parentPhone}
-            parentEmail={parentEmail}
-            onParentPhoneChange={setParentPhone}
-            onParentEmailChange={setParentEmail}
           />
         )}
 
