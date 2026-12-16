@@ -123,7 +123,7 @@ export function QuizAndCertificate({
           >
             <BookX className="h-3.5 w-3.5" />
             <span>
-              {medium === 'hi' ? 'मिस्टेक नोटबुक' : 'Mistake Notebook'} ({mistakes.filter((m) => !m.mastered).length})
+              {medium === 'hi' ? 'मेरी मिस्टेक नोटबुक' : 'My Mistake Notebook'} ({mistakes.filter((m) => !m.mastered).length})
             </span>
           </button>
         </div>

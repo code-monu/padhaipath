@@ -1,10 +1,21 @@
 export type Medium = 'hi' | 'en';
-export type MainTab = 'learn' | 'report' | 'bazaar';
+export type MainTab = 'learn' | 'toppers' | 'scholarships' | 'report' | 'books';
 export type StreamCategoryId = 'school' | 'btech' | 'govt' | 'career';
 
 export interface BilingualText {
   en: string;
   hi: string;
+}
+
+export interface CourseRoadmap {
+  ladder: {
+    en: string[];
+    hi: string[];
+  };
+  eligibility: BilingualText;
+  syllabusSummary: BilingualText;
+  officialUrl: string;
+  officialLabel: string;
 }
 
 export interface LectureItem {
@@ -19,6 +30,10 @@ export interface LectureItem {
     hi: string[];
   };
   simpleExample: {
+    en: string;
+    hi: string;
+  };
+  pyq: {
     en: string;
     hi: string;
   };
@@ -48,6 +63,7 @@ export interface CourseItem {
   keywords: string[];
   playlistTopic: string;
   teacherChannel: BilingualText;
+  roadmap: CourseRoadmap;
   lectures: LectureItem[];
   quiz: QuizQuestion[];
 }
@@ -82,12 +98,6 @@ export interface QuizResultRecord {
   total: number;
   percentage: number;
   passed: boolean;
-  date: string;
-}
-
-export interface ExamCountdown {
-  id: string;
-  name: string;
   date: string;
 }
 

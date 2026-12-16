@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Header } from './components/Header.tsx';
 import { LearnWorkspace } from './components/LearnWorkspace.tsx';
+import { TopperListTab } from './components/TopperListTab.tsx';
+import { ScholarshipsTab } from './components/ScholarshipsTab.tsx';
 import { ReportCardTab } from './components/ReportCardTab.tsx';
 import { BooksBazaarTab } from './components/BooksBazaarTab.tsx';
 import { useLocalStorage } from './hooks/useLocalStorage.ts';
-import {
-  DEFAULT_BAZAAR_LISTINGS,
-  DISTRICT_LEADERBOARD_SEED,
-} from './data/locationAndBazaar.ts';
+import { DEFAULT_BAZAAR_LISTINGS } from './data/locationAndBazaar.ts';
 import type {
   BazaarListing,
   CourseItem,
@@ -49,7 +48,7 @@ export default function App() {
     []
   );
 
-  // District Rank state
+  // District Topper List state
   const [selectedState, setSelectedState] = useLocalStorage<string>(
     'padhaipath_state',
     'Uttar Pradesh'
@@ -60,13 +59,11 @@ export default function App() {
   );
   const [selectedCity, setSelectedCity] = useLocalStorage<string>('padhaipath_city', 'Nawabganj');
 
-  // Study Monitor state
   const [pomodoroSessions, setPomodoroSessions] = useLocalStorage<number>(
     'padhaipath_pomodoro_sessions',
     2
   );
 
-  // Books Bazaar state
   const [bazaarListings, setBazaarListings] = useLocalStorage<BazaarListing[]>(
     'padhaipath_bazaar',
     DEFAULT_BAZAAR_LISTINGS
@@ -79,9 +76,6 @@ export default function App() {
   const passedQuizCount = quizResults.filter((r) => r.passed).length;
   const userPoints =
     220 + completedLectures.length * 50 + pomodoroSessions * 30 + passedQuizCount * 100;
-
-  // Ensure DistrictRankTab seed reference stays consistent
-  void DISTRICT_LEADERBOARD_SEED;
 
   const activeCourseVideosCompleted = activeCourse
     ? activeCourse.lectures.filter((l) => completedLectures.includes(l.id)).length
@@ -135,7 +129,7 @@ export default function App() {
         onToggleDark={() => setDarkMode((prev) => !prev)}
       />
 
-      <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+      <main className="mx-auto max-w-7xl px-4 py-6 pb-24 sm:px-6 md:py-8 md:pb-10">
         {activeTab === 'learn' && (
           <LearnWorkspace
             medium={medium}
@@ -159,6 +153,26 @@ export default function App() {
           />
         )}
 
+        {activeTab === 'toppers' && (
+          <TopperListTab
+            medium={medium}
+            studentName={studentName}
+            selectedState={selectedState}
+            selectedDistrict={selectedDistrict}
+            selectedCity={selectedCity}
+            onLocationChange={(state, district, city) => {
+              setSelectedState(state);
+              setSelectedDistrict(district);
+              setSelectedCity(city);
+            }}
+            userPoints={userPoints}
+            userTargetExam={userTargetExam}
+            onTargetExamChange={setUserTargetExam}
+          />
+        )}
+
+        {activeTab === 'scholarships' && <ScholarshipsTab medium={medium} />}
+
         {activeTab === 'report' && (
           <ReportCardTab
             medium={medium}
@@ -174,18 +188,13 @@ export default function App() {
             selectedState={selectedState}
             selectedDistrict={selectedDistrict}
             selectedCity={selectedCity}
-            onLocationChange={(state, district, city) => {
-              setSelectedState(state);
-              setSelectedDistrict(district);
-              setSelectedCity(city);
-            }}
             userPoints={userPoints}
             pomodoroSessions={pomodoroSessions}
             onLogPomodoro={handleLogPomodoro}
           />
         )}
 
-        {activeTab === 'bazaar' && (
+        {activeTab === 'books' && (
           <BooksBazaarTab
             medium={medium}
             listings={bazaarListings}

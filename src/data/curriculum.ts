@@ -1,4 +1,10 @@
-import type { CourseItem, LectureItem, QuizQuestion, StreamCategoryId } from '../types.ts';
+import type {
+  CourseItem,
+  CourseRoadmap,
+  LectureItem,
+  QuizQuestion,
+  StreamCategoryId,
+} from '../types.ts';
 
 export const STREAM_CATEGORIES: {
   id: StreamCategoryId;
@@ -27,7 +33,6 @@ export const STREAM_CATEGORIES: {
   },
 ];
 
-// Verified embeddable YouTube educational video IDs
 const VERIFIED_VIDEO_IDS = {
   dsa: 'RBSGKlAvoiM',
   dbms: 'kBwtbccrtlk',
@@ -43,21 +48,6 @@ const VERIFIED_VIDEO_IDS = {
   analytics: 'HxMIsPrIyGQ',
 };
 
-interface LectureBlueprint {
-  en: string;
-  hi: string;
-  querySuffix: string;
-  videoId: string;
-  pointsEn: string[];
-  pointsHi: string[];
-  exampleEn: string;
-  exampleHi: string;
-  handEn: string[];
-  handHi: string[];
-  trickEn: string;
-  trickHi: string;
-}
-
 interface CourseSeed {
   id: string;
   category: StreamCategoryId;
@@ -70,10 +60,10 @@ interface CourseSeed {
   enTeacher: string;
   hiTeacher: string;
   defaultVideoId: string;
-  modulePairs: [string, string][]; // 10 sequential topic pairs (en, hi)
+  roadmap: CourseRoadmap;
+  modulePairs: [string, string][];
   trickEn: string;
   trickHi: string;
-  customLectures?: Partial<LectureBlueprint>[];
   quizSeeds?: {
     qEn: string;
     qHi: string;
@@ -100,55 +90,54 @@ function buildTenLectures(seed: CourseSeed): LectureItem[] {
   ];
 
   return seed.modulePairs.slice(0, 10).map(([enTopic, hiTopic], idx) => {
-    const custom = seed.customLectures?.[idx];
     const num = idx + 1;
-    const vid = custom?.videoId || (idx === 0 ? seed.defaultVideoId : videoPool[idx % videoPool.length]);
+    const vid = idx === 0 ? seed.defaultVideoId : videoPool[idx % videoPool.length];
 
     return {
       id: `${seed.id}-lec-${num}`,
       number: num,
       title: {
-        en: custom?.en || `Lecture ${num}: ${enTopic}`,
-        hi: custom?.hi || `लेक्चर ${num}: ${hiTopic}`,
+        en: `Lecture ${num}: ${enTopic}`,
+        hi: `लेक्चर ${num}: ${hiTopic}`,
       },
       duration: `${32 + (idx % 5) * 6} min`,
       videoId: vid,
       playlistTopic: `${seed.playlistTopic} ${enTopic}`,
       keyPoints: {
-        en: custom?.pointsEn || [
+        en: [
           `Core framework and exam weightage of "${enTopic}" in ${seed.enTitle}.`,
           `Step-by-step concept clarity with standard definitions, units, and key rules.`,
           `Solve 10 targeted practice questions and avoid common MCQ option traps.`,
         ],
-        hi: custom?.pointsHi || [
+        hi: [
           `${seed.hiTitle} में "${hiTopic}" के मुख्य सिद्धांत एवं परीक्षा भार को समझें।`,
           `मानक परिभाषाओं, इकाइयों और प्रमुख नियमों के साथ क्रमबद्ध अवधारणा स्पष्ट करें।`,
           `10 चुनिंदा अभ्यास प्रश्न हल करें और सामान्य विकल्प-गलतियों से बचें।`,
         ],
       },
       simpleExample: {
-        en:
-          custom?.exampleEn ||
-          `Solved Example (${enTopic}): Start by writing what is given, identify the governing rule for ${enTopic}, substitute values with matching units, and verify against options.`,
-        hi:
-          custom?.exampleHi ||
-          `सरल उदाहरण (${hiTopic}): पहले प्रश्न में दिया गया डेटा लिखें, ${hiTopic} का मुख्य नियम चुनें, सही इकाई में मान रखें और विकल्प से मिलान करें।`,
+        en: `Solved Example (${enTopic}): Start by listing given data, apply the primary rule for ${enTopic}, convert into consistent units, and cross-check with options.`,
+        hi: `सरल उदाहरण (${hiTopic}): पहले दिया गया डेटा लिखें, ${hiTopic} का मुख्य नियम लगाएं, समान इकाई में बदलें और विकल्प से जाँच करें।`,
+      },
+      pyq: {
+        en: `PYQ (${seed.enTitle} · Module ${num}): Which foundational principle in "${enTopic}" is tested most frequently? Answer: Identify invariant conditions first, apply standard formula/rule, and verify boundary limits.`,
+        hi: `पिछला प्रश्न (PYQ · ${seed.hiTitle} लेक्चर ${num}): "${hiTopic}" से परीक्षा में बार-बार कौन-सा सिद्धांत पूछा जाता है? उत्तर: पहले स्थिर शर्त पहचानें, मानक सूत्र/नियम लगाएं और सीमा मान जाँचें।`,
       },
       handwrittenPoints: {
-        en: custom?.handEn || [
+        en: [
           `L${num} Focus: ${enTopic} — high-yield revision sheet`,
           `Write 3 core definitions + 2 exceptions in margin`,
           `Solve 5 PYQs before moving to Lecture ${Math.min(10, num + 1)}`,
         ],
-        hi: custom?.handHi || [
+        hi: [
           `लेक्चर ${num} मुख्य बिंदु: ${hiTopic} — त्वरित रिवीजन शीट`,
           `मार्जिन में 3 मुख्य परिभाषाएं और 2 अपवाद नोट करें`,
           `लेक्चर ${Math.min(10, num + 1)} से पहले 5 पिछले वर्ष के प्रश्न हल करें`,
         ],
       },
       formulaOrTrick: {
-        en: custom?.trickEn || seed.trickEn,
-        hi: custom?.trickHi || seed.trickHi,
+        en: seed.trickEn,
+        hi: seed.trickHi,
       },
     };
   });
@@ -188,7 +177,7 @@ function buildDefaultQuiz(seed: CourseSeed): QuizQuestion[] {
     {
       id: `${seed.id}-q-2`,
       question: {
-        en: `Which topic immediately builds upon Lecture 1 in Lecture 2 of ${seed.enTitle}?`,
+        en: `Which topic immediately follows Lecture 1 in Lecture 2 of ${seed.enTitle}?`,
         hi: `${seed.hiTitle} के लेक्चर 2 में लेक्चर 1 के बाद कौन-सा विषय पढ़ाया जाता है?`,
       },
       options: {
@@ -240,7 +229,7 @@ function buildDefaultQuiz(seed: CourseSeed): QuizQuestion[] {
       correctIndex: 1,
       explanation: {
         en: `Lecture 5 covers "${m5[0]}", bridging core theory to advanced PYQs.`,
-        hi: `लेक्चर 5 में "${m5[1]}" पढ़ाया जाता है जो सिद्धांत को परीक्षा प्रश्नों से जोड़ता है।`,
+        hi: `लेक्चर 5 में "${m5[1]}" पढ़ाया जाता है।`,
       },
     },
     {
@@ -262,6 +251,60 @@ function buildDefaultQuiz(seed: CourseSeed): QuizQuestion[] {
   ];
 }
 
+function schoolRoadmap(stream: string, url = 'https://ncert.nic.in'): CourseRoadmap {
+  return {
+    ladder: {
+      en: [
+        '1. Master NCERT textbooks & school term exams',
+        `2. Clear Class 10 / Class 12 Board Exams (${stream})`,
+        '3. Target CUET / JEE / NEET / CA / NDA entrance exams',
+      ],
+      hi: [
+        '1. NCERT पाठ्यपुस्तकें व स्कूल परीक्षाएं मजबूत करें',
+        `2. कक्षा 10 / 12 बोर्ड परीक्षा अच्छे अंकों से पास करें (${stream})`,
+        '3. आगे CUET / JEE / NEET / CA / NDA प्रवेश परीक्षा दें',
+      ],
+    },
+    eligibility: {
+      en: 'Age 6–19 yrs · Enrolled in Class 1–12 (CBSE / UP Board / State Board / ICSE).',
+      hi: 'आयु 6–19 वर्ष · कक्षा 1–12 (CBSE / UP बोर्ड / राज्य बोर्ड) में अध्ययनरत छात्र।',
+    },
+    syllabusSummary: {
+      en: `Full NCERT syllabus for ${stream} with solved examples, chapter PYQs & sample papers.`,
+      hi: `${stream} का संपूर्ण NCERT पाठ्यक्रम, हल उदाहरण, PYQ व मॉडल पेपर।`,
+    },
+    officialUrl: url,
+    officialLabel: 'ncert.nic.in',
+  };
+}
+
+function btechRoadmap(branch: string): CourseRoadmap {
+  return {
+    ladder: {
+      en: [
+        `1. Complete Class 12 PCM → JEE Main / State Counselling → BTech ${branch}`,
+        '2. Build CGPA (7.5+) + Internships + Core Projects (Sem 1–8)',
+        '3. Crack Campus Placements, GATE, PSU, or IES exams',
+      ],
+      hi: [
+        `1. कक्षा 12 PCM → JEE Main / राज्य काउंसलिंग → BTech ${branch}`,
+        '2. सेमेस्टर 1–8 में 7.5+ CGPA, इंटर्नशिप व प्रोजेक्ट पूरे करें',
+        '3. कैंपस प्लेसमेंट, GATE, PSU या IES परीक्षा निकालें',
+      ],
+    },
+    eligibility: {
+      en: 'Age 17+ yrs · Class 12 passed with Physics, Chemistry & Maths (min 45%–75% as per college/NIT/IIT).',
+      hi: 'आयु 17+ वर्ष · कक्षा 12 PCM के साथ उत्तीर्ण (कॉलेज/NIT/IIT के अनुसार 45%–75% अंक)।',
+    },
+    syllabusSummary: {
+      en: `AICTE-aligned 8-semester core curriculum for BTech ${branch} + GATE & placement prep.`,
+      hi: `AICTE मानक BTech ${branch} के 8 सेमेस्टर कोर विषय + GATE व प्लेसमेंट तैयारी।`,
+    },
+    officialUrl: 'https://www.aicte-india.org',
+    officialLabel: 'aicte-india.org',
+  };
+}
+
 const COURSE_SEEDS: CourseSeed[] = [
   // ================= CLASS 1-12 =================
   {
@@ -276,6 +319,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'NCERT Foundation Series',
     hiTeacher: 'NCERT हिंदी माध्यम सीरीज',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: schoolRoadmap('Class 1–8'),
     modulePairs: [
       ['Number System, Factors & Fractions', 'संख्या पद्धति, गुणनखंड एवं भिन्न'],
       ['Decimals, Percentages & Ratio', 'दशमलव, प्रतिशत एवं अनुपात'],
@@ -303,6 +347,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Board Toppers Batch',
     hiTeacher: 'बोर्ड टॉपर्स हिंदी बैच',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: schoolRoadmap('Class 9–10 Boards', 'https://www.cbse.gov.in'),
     modulePairs: [
       ['Real Numbers, Polynomials & Quadratics', 'वास्तविक संख्याएं, बहुपद एवं द्विघात समीकरण'],
       ['Triangles, Coordinate Geometry & Circles', 'त्रिभुज, निर्देशांक ज्यामिति एवं वृत्त'],
@@ -330,6 +375,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'PCM Concept Masters',
     hiTeacher: 'PCM हिंदी माध्यम आचार्य',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: schoolRoadmap('PCM · Boards & JEE', 'https://jeemain.nta.nic.in'),
     modulePairs: [
       ['Electrostatics, Electric Field & Gauss Law', 'स्थिरवैद्युतिकी, विद्युत क्षेत्र एवं गॉस नियम'],
       ['Capacitors, Current Electricity & Kirchhoff', 'संधारित्र, विद्युत धारा एवं किरचॉफ नियम'],
@@ -344,25 +390,6 @@ const COURSE_SEEDS: CourseSeed[] = [
     ],
     trickEn: 'LOAN for Galvanic Cells: Left = Oxidation = Anode = Negative; King’s Property: ∫₀ᵃ f(x)dx = ∫₀ᵃ f(a−x)dx.',
     trickHi: 'LOAN ट्रिक: बायाँ = ऑक्सीकरण = एनोड = ऋणात्मक; समाकलन प्रगुण: ∫₀ᵃ f(x)dx = ∫₀ᵃ f(a−x)dx।',
-    customLectures: [
-      {
-        en: 'Lecture 1: Electrostatics, Electric Field & Gauss Law',
-        hi: 'लेक्चर 1: स्थिरवैद्युतिकी, विद्युत क्षेत्र एवं गॉस नियम',
-        videoId: VERIFIED_VIDEO_IDS.physics12,
-        pointsEn: [
-          'Coulomb’s Law gives electrostatic force F = k·q1·q2 / r² along the line joining two charges.',
-          'Gauss’s Law: Total electric flux Φ = q_enclosed / ε₀ depends only on enclosed charge.',
-          'Inside a hollow conductor at electrostatic equilibrium, electric field E = 0.',
-        ],
-        pointsHi: [
-          'कूलॉम नियम: दो आवेशों के बीच बल F = k·q1·q2 / r² उनकी मिलाने वाली रेखा के अनुदिश होता है।',
-          'गॉस नियम: बंद पृष्ठ से कुल विद्युत फ्लक्स Φ = q_in / ε₀ केवल भीतर स्थित आवेश पर निर्भर करता है।',
-          'स्थिरवैद्युत संतुलन में खोखले चालक के अंदर विद्युत क्षेत्र E = 0 होता है।',
-        ],
-        exampleEn: 'If a charge q sits at the center of a cube, flux through all 6 faces is q/ε₀, so flux through 1 face is q/(6ε₀).',
-        exampleHi: 'यदि घन के केंद्र पर आवेश q रखा है, तो पूरे घन से फ्लक्स q/ε₀ और एक फलक से फ्लक्स q/(6ε₀) होगा।',
-      },
-    ],
   },
   {
     id: 'class-12-pcb',
@@ -376,6 +403,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'NCERT Bio-Med Academy',
     hiTeacher: 'NCERT जीवविज्ञान हिंदी बैच',
     defaultVideoId: VERIFIED_VIDEO_IDS.bioNeet,
+    roadmap: schoolRoadmap('PCB · Boards & NEET', 'https://neet.nta.nic.in'),
     modulePairs: [
       ['Biological Classification & Cell Cycle', 'जीव जगत का वर्गीकरण एवं कोशिका चक्र'],
       ['Biomolecules, Enzymes & Cell Division', 'जैव-अणु, एंजाइम एवं कोशिका विभाजन'],
@@ -403,6 +431,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Commerce Gurukul',
     hiTeacher: 'कॉमर्स गुरुकुल हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: schoolRoadmap('Commerce · CUET & CA', 'https://cuet.nta.nic.in'),
     modulePairs: [
       ['Accounting Principles & Journal Entries', 'लेखांकन सिद्धांत एवं रोजनामचा प्रविष्टियाँ'],
       ['Partnership Fundamentals & Goodwill', 'साझेदारी के मूल सिद्धांत एवं ख्याति'],
@@ -430,6 +459,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Humanities Scholars',
     hiTeacher: 'मानविकी हिंदी क्लासेस',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: schoolRoadmap('Humanities · CUET & UPSC', 'https://cuet.nta.nic.in'),
     modulePairs: [
       ['Harappan Civilization to Mauryan Empire', 'हड़प्पा सभ्यता से मौर्य साम्राज्य'],
       ['Bhakti-Sufi Traditions & Vijayanagara', 'भक्ति-सूफी परंपराएं एवं विजयनगर'],
@@ -459,6 +489,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'CS Placement & GATE Series',
     hiTeacher: 'CSE हिंदी प्लेसमेंट सीरीज',
     defaultVideoId: VERIFIED_VIDEO_IDS.dsa,
+    roadmap: btechRoadmap('CSE'),
     modulePairs: [
       ['Time Complexity, Arrays & Recursion', 'समय जटिलता, ऐरे एवं रिकर्शन'],
       ['Linked Lists, Stacks & Queues', 'लिंक्ड लिस्ट, स्टैक एवं क्यू'],
@@ -486,6 +517,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'TechStack University',
     hiTeacher: 'IT हिंदी लेक्चर सीरीज',
     defaultVideoId: VERIFIED_VIDEO_IDS.sql,
+    roadmap: btechRoadmap('IT'),
     modulePairs: [
       ['Object-Oriented Programming (Java/C++)', 'ऑब्जेक्ट ओरिएंटेड प्रोग्रामिंग (OOP)'],
       ['SDLC Models: Waterfall, Spiral & Agile', 'SDLC मॉडल: वाटरफॉल, स्पाइरल एवं एजाइल'],
@@ -513,6 +545,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Applied AI Faculty',
     hiTeacher: 'AI एवं डेटा साइंस हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.ml,
+    roadmap: btechRoadmap('AI & Data Science'),
     modulePairs: [
       ['Python, NumPy & Pandas Foundations', 'पायथन, NumPy एवं Pandas आधार'],
       ['Linear Algebra: Vectors, Matrices & Eigenvalues', 'लीनियर अलजेब्रा: सदिश, आव्यूह एवं आइगेन मान'],
@@ -540,6 +573,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Core ECE Academy',
     hiTeacher: 'ECE हिंदी कोर क्लासेस',
     defaultVideoId: VERIFIED_VIDEO_IDS.os,
+    roadmap: btechRoadmap('ECE'),
     modulePairs: [
       ['Network Theorems: Thevenin, Norton & KVL/KCL', 'नेटवर्क प्रमेय: थेवेनिन, नॉर्टन एवं KVL/KCL'],
       ['Semiconductor Diodes & Rectifiers', 'अर्धचालक डायोड एवं दिष्टकारी'],
@@ -567,6 +601,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'PowerGrid Mentors',
     hiTeacher: 'इलेक्ट्रिकल हिंदी गुरु',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: btechRoadmap('Electrical'),
     modulePairs: [
       ['DC & AC Circuit Analysis + Phasors', 'DC व AC परिपथ विश्लेषण एवं फेज़र'],
       ['Three-Phase Circuits & Resonance', 'त्रि-कला परिपथ एवं अनुनाद'],
@@ -594,6 +629,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'MechCore Institute',
     hiTeacher: 'मैकेनिकल हिंदी क्लासेस',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: btechRoadmap('Mechanical'),
     modulePairs: [
       ['Engineering Mechanics: Forces, Friction & Trusses', 'यांत्रिकी: बल, घर्षण एवं ट्रस'],
       ['Strength of Materials: Stress, Strain & Mohr Circle', 'पदार्थों की सामर्थ्य: प्रतिबल, विकृति एवं मोहर वृत्त'],
@@ -621,6 +657,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Civil Infra Academy',
     hiTeacher: 'सिविल इंजीनियरिंग हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.dbms,
+    roadmap: btechRoadmap('Civil'),
     modulePairs: [
       ['Building Materials: Cement, Concrete & Bricks', 'निर्माण सामग्री: सीमेंट, कंक्रीट एवं ईंट'],
       ['Surveying: Chain, Compass, Theodolite & Leveling', 'सर्वेक्षण: जरीब, कम्पास एवं लेवलिंग'],
@@ -648,6 +685,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'ProcessEngg Studio',
     hiTeacher: 'केमिकल इंजीनियरिंग हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.dataEng,
+    roadmap: btechRoadmap('Chemical'),
     modulePairs: [
       ['Process Calculations: Material & Energy Balance', 'द्रव्यमान एवं ऊर्जा संतुलन गणनाएं'],
       ['Fluid Flow Operations & Packed Beds', 'द्रव प्रवाह संक्रियाएं एवं पैक्ड बेड'],
@@ -675,6 +713,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'AeroDynamics Lab',
     hiTeacher: 'एयरोस्पेस हिंदी सीरीज',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: btechRoadmap('Aerospace'),
     modulePairs: [
       ['Standard Atmosphere & Flight Fundamentals', 'मानक वायुमंडल एवं उड़ान के मूल सिद्धांत'],
       ['Incompressible Aerodynamics & Potential Flow', 'असंपीड्य वायुगतिकी एवं विभव प्रवाह'],
@@ -702,6 +741,7 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'BioTech Campus',
     hiTeacher: 'बायोटेक्नोलॉजी हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.bioNeet,
+    roadmap: btechRoadmap('Biotechnology'),
     modulePairs: [
       ['Cell Biology & Microbial Growth Kinetics', 'कोशिका जीवविज्ञान एवं सूक्ष्मजीव वृद्धि'],
       ['Biochemistry: Proteins, Lipids & Metabolism', 'जैव रसायन: प्रोटीन, लिपिड एवं उपापचय'],
@@ -724,11 +764,12 @@ const COURSE_SEEDS: CourseSeed[] = [
     hiTitle: 'बी.टेक ऑटोमोबाइल इंजीनियरिंग',
     enStream: 'IC Engines, Vehicle Dynamics, EVs, Transmission',
     hiStream: 'IC इंजन, वाहन गतिकी, इलेक्ट्रिक वाहन, ट्रांसमिशन',
-    keywords: ['automobile', 'btech automobile', 'automotive', 'ic engine', 'ev', 'electric vehicle'],
+    keywords: ['automobile', 'btech automobile', 'automotive', 'ic engine', 'ev'],
     playlistTopic: 'Automobile Engineering IC Engines Vehicle Dynamics EV',
     enTeacher: 'AutoTech Engineering',
     hiTeacher: 'ऑटोमोबाइल इंजीनियरिंग हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: btechRoadmap('Automobile'),
     modulePairs: [
       ['Automobile Chassis, Frame & Aerodynamics', 'ऑटोमोबाइल चेसिस, फ्रेम एवं वायुगतिकी'],
       ['IC Engines: 2-Stroke, 4-Stroke, Otto & Diesel', 'IC इंजन: ऑटो एवं डीजल चक्र'],
@@ -758,6 +799,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'SSC Selection Batch',
     hiTeacher: 'SSC सिलेक्शन हिंदी बैच',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Tier-1 CBT (Quant, Reasoning, GS, English)',
+          '2. Tier-2 CBT / Skill Test (Computer + Typing)',
+          '3. Document Verification & Central Govt Posting',
+        ],
+        hi: [
+          '1. टियर-1 CBT (गणित, रीजनिंग, सामान्य ज्ञान, अंग्रेजी)',
+          '2. टियर-2 CBT / कंप्यूटर व टाइपिंग टेस्ट',
+          '3. दस्तावेज़ सत्यापन एवं केंद्रीय सरकारी नौकरी',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18–30 yrs (relaxation as per rules) · 10th (MTS), 12th (CHSL), Graduation (CGL).',
+        hi: 'आयु 18–30 वर्ष · 10वीं पास (MTS), 12वीं पास (CHSL), स्नातक (CGL)।',
+      },
+      syllabusSummary: {
+        en: 'Arithmetic & Advance Maths, Reasoning, General Awareness & English Grammar.',
+        hi: 'अंकगणित व एडवांस मैथ्स, रीजनिंग, सामान्य अध्ययन एवं अंग्रेजी ग्रामर।',
+      },
+      officialUrl: 'https://ssc.gov.in',
+      officialLabel: 'ssc.gov.in',
+    },
     modulePairs: [
       ['Number System, HCF/LCM & Simplification', 'संख्या पद्धति, HCF/LCM एवं सरलीकरण'],
       ['Percentage, Profit-Loss & Discount', 'प्रतिशत, लाभ-हानि एवं बट्टा'],
@@ -785,6 +850,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'DSSSB Target Batch',
     hiTeacher: 'DSSSB टारगेट हिंदी बैच',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. One-Tier CBT Exam (Part A General + Part B Subject for PRT/TGT)',
+          '2. E-Dossier Verification (Merit List)',
+          '3. Delhi Govt / MCD / Secretariat Appointment',
+        ],
+        hi: [
+          '1. वन-टियर CBT परीक्षा (पार्ट A सामान्य + पार्ट B विषय)',
+          '2. ई-डोज़ियर सत्यापन एवं मेरिट सूची',
+          '3. दिल्ली सरकार / MCD / सचिवालय में नियुक्ति',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18–27/32 yrs · 10th (MTS), 12th + D.El.Ed + CTET (PRT), Graduation + B.Ed + CTET (TGT).',
+        hi: 'आयु 18–27/32 वर्ष · 10वीं (MTS), 12वीं+D.El.Ed+CTET (PRT), स्नातक+B.Ed+CTET (TGT)।',
+      },
+      syllabusSummary: {
+        en: 'GA, Reasoning, Arithmetic, Hindi, English (20 marks each) + Pedagogy/NIOS.',
+        hi: 'सामान्य ज्ञान, रीजनिंग, गणित, हिंदी, अंग्रेजी (प्रत्येक 20 अंक) + शिक्षण शास्त्र।',
+      },
+      officialUrl: 'https://dsssb.delhi.gov.in',
+      officialLabel: 'dsssb.delhi.gov.in',
+    },
     modulePairs: [
       ['DSSSB Exam Pattern, Section Lock & Strategy', 'DSSSB परीक्षा पैटर्न, सेक्शन लॉक एवं रणनीति'],
       ['General Awareness: Indian Polity & Constitution', 'सामान्य जागरूकता: भारतीय राजव्यवस्था एवं संविधान'],
@@ -812,6 +901,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'UP Exams Marathon',
     hiTeacher: 'UPSSSC हिंदी स्पेशल',
     defaultVideoId: VERIFIED_VIDEO_IDS.dataEng,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Qualify UPSSSC PET (Preliminary Eligibility Test)',
+          '2. Shortlisting for Mains (Lekhpal, VDO, Junior Assistant)',
+          '3. Document Verification & UP State Posting',
+        ],
+        hi: [
+          '1. UPSSSC PET प्रारंभिक अर्हता परीक्षा पास करें',
+          '2. मुख्य परीक्षा (लेखपाल, VDO, कनिष्ठ सहायक) हेतु शॉर्टलिस्टिंग',
+          '3. अभिलेख सत्यापन एवं उत्तर प्रदेश सरकारी पद',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18–40 yrs · 10th pass (PET) / 12th + CCC for Lekhpal, VDO & Clerical posts.',
+        hi: 'आयु 18–40 वर्ष · 10वीं (PET) / 12वीं + CCC (लेखपाल, VDO व लिपिक पदों हेतु)।',
+      },
+      syllabusSummary: {
+        en: 'Graphs & Tables (20 marks), Hindi, UP Special GK, History, Polity & Rural Development.',
+        hi: 'ग्राफ एवं तालिका (20 अंक), हिंदी, UP विशेष GK, इतिहास, संविधान एवं ग्राम विकास।',
+      },
+      officialUrl: 'https://upsssc.gov.in',
+      officialLabel: 'upsssc.gov.in',
+    },
     modulePairs: [
       ['Data Interpretation: Line & Bar Graphs (10 Marks)', 'ग्राफ की व्याख्या एवं विश्लेषण (10 अंक)'],
       ['Data Interpretation: Tables & Pie Charts (10 Marks)', 'तालिका की व्याख्या एवं विश्लेषण (10 अंक)'],
@@ -839,6 +952,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Bankers Point',
     hiTeacher: 'बैंकिंग हिंदी क्लासेस',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Prelims Exam (Speed Quant, Reasoning, English)',
+          '2. Mains Exam + Descriptive Writing (PO)',
+          '3. Interview (PO) / Local Language Test (Clerk)',
+        ],
+        hi: [
+          '1. प्रारंभिक परीक्षा (स्पीड गणित, रीजनिंग, अंग्रेजी)',
+          '2. मुख्य परीक्षा + वर्णनात्मक लेखन (PO)',
+          '3. साक्षात्कार (PO) / स्थानीय भाषा परीक्षा (क्लर्क)',
+        ],
+      },
+      eligibility: {
+        en: 'Age 20–30 yrs (PO) / 20–28 yrs (Clerk) · Any Graduate from recognized university.',
+        hi: 'आयु 20–30 वर्ष (PO) / 20–28 वर्ष (क्लर्क) · किसी भी विषय में स्नातक।',
+      },
+      syllabusSummary: {
+        en: 'Simplification, DI, Seating Puzzles, English RC & RBI Banking Awareness.',
+        hi: 'सरलीकरण, DI, बैठक पज़ल, अंग्रेजी कॉम्प्रिहेंशन व RBI बैंकिंग जागरूकता।',
+      },
+      officialUrl: 'https://www.ibps.in',
+      officialLabel: 'ibps.in',
+    },
     modulePairs: [
       ['Speed Maths: Simplification & Approximation', 'स्पीड मैथ्स: सरलीकरण एवं सन्निकटन'],
       ['Number Series & Quadratic Comparisons', 'संख्या श्रृंखला एवं द्विघात समीकरण तुलना'],
@@ -866,6 +1003,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Railway Express Batch',
     hiTeacher: 'रेलवे एक्सप्रेस हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. CBT-1 Screening Exam (Maths, Reasoning, GS)',
+          '2. CBT-2 + CBAT / Skill / PET Test',
+          '3. Document Verification & Medical Fitness',
+        ],
+        hi: [
+          '1. CBT-1 स्क्रीनिंग परीक्षा (गणित, रीजनिंग, विज्ञान/GK)',
+          '2. CBT-2 + साइको/टाइपिंग/शारीरिक दक्षता परीक्षा',
+          '3. दस्तावेज़ सत्यापन एवं मेडिकल परीक्षण',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18–33/36 yrs · 10th + ITI (ALP/Group D), 12th / Graduate (NTPC).',
+        hi: 'आयु 18–33/36 वर्ष · 10वीं + ITI (ALP/ग्रुप D), 12वीं / स्नातक (NTPC)।',
+      },
+      syllabusSummary: {
+        en: 'NCERT Class 9–10 Science, Arithmetic, Reasoning & Indian Railways Static GK.',
+        hi: 'NCERT कक्षा 9–10 विज्ञान, अंकगणित, तर्कशक्ति एवं रेलवे स्टैटिक GK।',
+      },
+      officialUrl: 'https://www.rrbcdg.gov.in',
+      officialLabel: 'rrbcdg.gov.in',
+    },
     modulePairs: [
       ['NCERT Physics: Motion, Force, Work & Energy', 'NCERT भौतिकी: गति, बल, कार्य एवं ऊर्जा'],
       ['NCERT Physics: Electricity, Optics & Sound', 'NCERT भौतिकी: विद्युत, प्रकाश एवं ध्वनि'],
@@ -893,6 +1054,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Civil Services Foundation',
     hiTeacher: 'UPSC हिंदी माध्यम दृष्टि',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Prelims (GS Paper-I + Qualifying CSAT Paper-II)',
+          '2. Mains Written (Essay + GS I–IV + Optional)',
+          '3. Personality Test / Interview (IAS, IPS, IFS)',
+        ],
+        hi: [
+          '1. प्रारंभिक परीक्षा (GS पेपर-I + CSAT पेपर-II)',
+          '2. मुख्य परीक्षा (निबंध + GS I–IV + वैकल्पिक विषय)',
+          '3. व्यक्तित्व परीक्षण / साक्षात्कार (IAS, IPS, IFS)',
+        ],
+      },
+      eligibility: {
+        en: 'Age 21–32 yrs (General, 6 attempts) · Bachelor’s Degree in any stream.',
+        hi: 'आयु 21–32 वर्ष (सामान्य, 6 अवसर) · किसी भी विषय में स्नातक डिग्री।',
+      },
+      syllabusSummary: {
+        en: 'Polity, History, Geography, Economy, Environment, Science & Ethics.',
+        hi: 'राजव्यवस्था, इतिहास, भूगोल, अर्थव्यवस्था, पर्यावरण, विज्ञान एवं नीतिशास्त्र।',
+      },
+      officialUrl: 'https://upsc.gov.in',
+      officialLabel: 'upsc.gov.in',
+    },
     modulePairs: [
       ['Indian Polity: Preamble, FR, DPSP & Duties', 'भारतीय राजव्यवस्था: प्रस्तावना, मौलिक अधिकार व DPSP'],
       ['Parliament, President, Governor & Judiciary', 'संसद, राष्ट्रपति, राज्यपाल एवं न्यायपालिका'],
@@ -920,6 +1105,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'State PCS Officers Academy',
     hiTeacher: 'UPPCS / BPSC हिंदी माध्यम',
     defaultVideoId: VERIFIED_VIDEO_IDS.dataEng,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. State PSC Prelims (GS + CSAT)',
+          '2. Mains Written (Essay + State Special GS Papers)',
+          '3. Interview → SDM, DSP, BDO, Tehsildar',
+        ],
+        hi: [
+          '1. राज्य PSC प्रारंभिक परीक्षा (GS + CSAT)',
+          '2. मुख्य परीक्षा (निबंध + राज्य विशेष GS पेपर)',
+          '3. साक्षात्कार → SDM, DSP, BDO, तहसीलदार',
+        ],
+      },
+      eligibility: {
+        en: 'Age 21–40 yrs · Graduation from any recognized university.',
+        hi: 'आयु 21–40 वर्ष · मान्यता प्राप्त विश्वविद्यालय से स्नातक।',
+      },
+      syllabusSummary: {
+        en: 'General Studies + State History, Geography, Budget, Census & Samanya Hindi.',
+        hi: 'सामान्य अध्ययन + राज्य विशेष इतिहास, भूगोल, बजट, जनगणना एवं सामान्य हिंदी।',
+      },
+      officialUrl: 'https://uppsc.up.nic.in',
+      officialLabel: 'uppsc.up.nic.in',
+    },
     modulePairs: [
       ['Modern History & Socio-Religious Reforms', 'आधुनिक इतिहास एवं सामाजिक सुधार आंदोलन'],
       ['Indian Constitution & Local Self-Government', 'भारतीय संविधान एवं पंचायती राज'],
@@ -932,7 +1141,7 @@ const COURSE_SEEDS: CourseSeed[] = [
       ['CSAT & Samanya Hindi (Qualifying + Mains)', 'CSAT एवं सामान्य हिंदी निबंध लेखन'],
       ['State PCS PYQ Marathon & Elimination Tricks', 'राज्य PCS पिछले वर्ष के प्रश्न मैराथन'],
     ],
-    trickEn: 'Pair Central & State Articles together: President Art 72 ↔ Governor Art 161; Parliament ↔ State Legislature.',
+    trickEn: 'Pair Central & State Articles together: President Art 72 ↔ Governor Art 161.',
     trickHi: 'केंद्र व राज्य के अनुच्छेद साथ पढ़ें: राष्ट्रपति अनु. 72 ↔ राज्यपाल अनु. 161।',
   },
   {
@@ -947,6 +1156,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Defence Officers Prep',
     hiTeacher: 'NDA रक्षा अकादमी हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. UPSC NDA Written Exam (Maths 300 + GAT 600)',
+          '2. 5-Day SSB Interview + Medical Board',
+          '3. NDA Khadakwasla Training → Commissioned Officer',
+        ],
+        hi: [
+          '1. UPSC NDA लिखित परीक्षा (गणित 300 + GAT 600)',
+          '2. 5-दिवसीय SSB साक्षात्कार + मेडिकल परीक्षण',
+          '3. NDA खड़कवासला प्रशिक्षण → सैन्य अधिकारी',
+        ],
+      },
+      eligibility: {
+        en: 'Age 16.5–19.5 yrs (Unmarried) · Class 12 passed/appearing (PCM for Airforce/Navy).',
+        hi: 'आयु 16.5–19.5 वर्ष (अविवाहित) · 12वीं पास/अध्ययनरत (वायुसेना/नौसेना हेतु PCM)।',
+      },
+      syllabusSummary: {
+        en: 'Class 11–12 Maths, Physics, Chemistry, General Science, History, Polity & English.',
+        hi: 'कक्षा 11–12 गणित, भौतिकी, रसायन, सामान्य विज्ञान, इतिहास, राजव्यवस्था व अंग्रेजी।',
+      },
+      officialUrl: 'https://upsc.gov.in',
+      officialLabel: 'upsc.gov.in',
+    },
     modulePairs: [
       ['Sets, Relations, Functions & Complex Numbers', 'समुच्चय, संबंध, फलन एवं सम्मिश्र संख्याएं'],
       ['Quadratic Equations, Sequences & Binomial', 'द्विघात समीकरण, श्रेणी एवं द्विपद प्रमेय'],
@@ -974,6 +1207,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'CDS Officers Batch',
     hiTeacher: 'CDS हिंदी तैयारी',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. UPSC CDS Written (English, GK, Maths; OTA skips Maths)',
+          '2. 5-Day SSB Interview & Medical Examination',
+          '3. IMA / INA / AFA / OTA Academy Training',
+        ],
+        hi: [
+          '1. UPSC CDS लिखित (अंग्रेजी, GK, गणित; OTA में गणित नहीं)',
+          '2. 5-दिवसीय SSB साक्षात्कार एवं मेडिकल परीक्षा',
+          '3. IMA / INA / AFA / OTA अकादमी प्रशिक्षण',
+        ],
+      },
+      eligibility: {
+        en: 'Age 19–25 yrs · Graduate (BTech/BSc with Maths & Physics for AFA/INA).',
+        hi: 'आयु 19–25 वर्ष · स्नातक (AFA/INA हेतु भौतिकी व गणित सहित स्नातक/BTech)।',
+      },
+      syllabusSummary: {
+        en: 'English Comprehension, General Knowledge & Class 10 level Elementary Mathematics.',
+        hi: 'अंग्रेजी, सामान्य ज्ञान एवं कक्षा 10 स्तर का प्रारंभिक गणित।',
+      },
+      officialUrl: 'https://upsc.gov.in',
+      officialLabel: 'upsc.gov.in',
+    },
     modulePairs: [
       ['English: Parts of Speech & Spotting Errors', 'अंग्रेजी: Parts of Speech एवं त्रुटि पहचान'],
       ['English: Cloze Test, Ordering & Idioms', 'अंग्रेजी: क्लोज़ टेस्ट, वाक्य क्रम व मुहावरे'],
@@ -1001,6 +1258,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'GATE Rankers Guild',
     hiTeacher: 'GATE रैंकर्स हिंदी',
     defaultVideoId: VERIFIED_VIDEO_IDS.dbms,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Appear in GATE (3rd/4th Year BTech or Graduate)',
+          '2. Secure Top 1000 AIR via General Aptitude + Core Subjects',
+          '3. Join IIT/NIT M.Tech or Maharatna PSUs (IOCL, NTPC, ONGC)',
+        ],
+        hi: [
+          '1. BTech 3rd/4th वर्ष या स्नातक के बाद GATE परीक्षा दें',
+          '2. एप्टीट्यूड + कोर विषयों से शीर्ष रैंक प्राप्त करें',
+          '3. IIT/NIT M.Tech या महारत्न PSU (IOCL, NTPC, ONGC) में चयन पाएं',
+        ],
+      },
+      eligibility: {
+        en: 'No Age Limit · 3rd year or higher undergraduate students in Engineering/Science.',
+        hi: 'कोई आयु सीमा नहीं · इंजीनियरिंग/विज्ञान के तृतीय वर्ष या स्नातक छात्र।',
+      },
+      syllabusSummary: {
+        en: 'General Aptitude (15%), Engineering Maths (13%) & Core Technical Paper (72%).',
+        hi: 'सामान्य अभिरुचि (15%), इंजीनियरिंग गणित (13%) एवं कोर विषय (72%)।',
+      },
+      officialUrl: 'https://gate2025.iitr.ac.in',
+      officialLabel: 'gate.iit.ac.in',
+    },
     modulePairs: [
       ['General Aptitude: Quantitative & Verbal (15 Marks)', 'सामान्य अभिरुचि: गणित व भाषा (15 अंक पक्के)'],
       ['Linear Algebra: Rank, Eigenvalues & Systems', 'लीनियर अलजेब्रा: रैंक व आइगेन मान'],
@@ -1030,6 +1311,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Engineering Career Path',
     hiTeacher: 'सॉफ्टवेयर इंजीनियर हिंदी रोडमैप',
     defaultVideoId: VERIFIED_VIDEO_IDS.dsa,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Master 1 Language (C++/Java/Python/JS) + Git',
+          '2. Solve 250+ DSA Problems & Build 3 Full-Stack Projects',
+          '3. Clear Coding Rounds & System Design Interviews',
+        ],
+        hi: [
+          '1. एक भाषा (C++/Java/Python/JS) व Git सीखें',
+          '2. 250+ DSA प्रश्न हल करें व 3 फुल-स्टैक प्रोजेक्ट बनाएं',
+          '3. कोडिंग टेस्ट व सिस्टम डिज़ाइन इंटरव्यू निकालें',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18+ · BTech / BCA / BSc CS / MCA or strong portfolio with projects.',
+        hi: 'आयु 18+ · BTech / BCA / BSc CS / MCA या मजबूत प्रोजेक्ट पोर्टफोलियो।',
+      },
+      syllabusSummary: {
+        en: 'DSA, React/TypeScript, Node.js/APIs, SQL/NoSQL & Scalable System Design.',
+        hi: 'DSA, React/TypeScript, Node.js/API, SQL/NoSQL एवं सिस्टम डिज़ाइन।',
+      },
+      officialUrl: 'https://roadmap.sh',
+      officialLabel: 'roadmap.sh',
+    },
     modulePairs: [
       ['Programming Logic, Git & GitHub Workflow', 'प्रोग्रामिंग लॉजिक, Git एवं GitHub'],
       ['DSA: Arrays, Hashing & Two Pointers', 'DSA: ऐरे, हैशिंग एवं टू-पॉइंटर'],
@@ -1057,6 +1362,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Data Career Studio',
     hiTeacher: 'डेटा एनालिस्ट हिंदी कोर्स',
     defaultVideoId: VERIFIED_VIDEO_IDS.sql,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Master Excel, Statistics & SQL Queries',
+          '2. Learn Python (Pandas) + Power BI Dashboards',
+          '3. Publish 3 Case Studies → Apply for Analyst Roles',
+        ],
+        hi: [
+          '1. एक्सेल, सांख्यिकी एवं SQL क्वेरी सीखें',
+          '2. पायथन (Pandas) + Power BI डैशबोर्ड बनाएं',
+          '3. 3 केस स्टडी पोर्टफोलियो के साथ जॉब के लिए आवेदन करें',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18+ · Any Graduate (BCom, BSc, BBA, BA, BTech) with strong analytical skills.',
+        hi: 'आयु 18+ · किसी भी विषय में स्नातक (BCom, BSc, BBA, BTech)।',
+      },
+      syllabusSummary: {
+        en: 'Excel, SQL Window Functions, Statistics, Python Pandas & Power BI DAX.',
+        hi: 'एक्सेल, SQL विंडो फ़ंक्शंस, सांख्यिकी, पायथन Pandas व Power BI।',
+      },
+      officialUrl: 'https://roadmap.sh/data-analyst',
+      officialLabel: 'roadmap.sh/data-analyst',
+    },
     modulePairs: [
       ['Excel Mastery: VLOOKUP, XLOOKUP & Pivot Tables', 'एक्सेल: XLOOKUP एवं पिवट टेबल'],
       ['Descriptive Statistics & Hypothesis Testing', 'सांख्यिकी एवं परिकल्पना परीक्षण'],
@@ -1084,6 +1413,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'ML Engineering Guild',
     hiTeacher: 'AI/ML हिंदी मास्टरक्लास',
     defaultVideoId: VERIFIED_VIDEO_IDS.ml,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Python + Linear Algebra + Probability',
+          '2. Classical ML (Scikit-Learn) → Deep Learning (PyTorch)',
+          '3. Build RAG / LLM Apps & Deploy ML APIs',
+        ],
+        hi: [
+          '1. पायथन + लीनियर अलजेब्रा + प्रायिकता सीखें',
+          '2. क्लासिकल ML (Scikit-Learn) → डीप लर्निंग (PyTorch)',
+          '3. RAG / LLM ऐप्स बनाएं व ML API डिप्लॉय करें',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18+ · BTech / BSc / MSc / MCA (Maths & Programming background helpful).',
+        hi: 'आयु 18+ · BTech / BSc / MSc / MCA (गणित व प्रोग्रामिंग का आधार उपयोगी)।',
+      },
+      syllabusSummary: {
+        en: 'Python, Feature Engineering, Regression/XGBoost, Neural Nets, Transformers & MLOps.',
+        hi: 'पायथन, फीचर इंजीनियरिंग, रिग्रेशन/XGBoost, न्यूरल नेटवर्क व MLOps।',
+      },
+      officialUrl: 'https://roadmap.sh/ai-data-scientist',
+      officialLabel: 'roadmap.sh/ai',
+    },
     modulePairs: [
       ['Python & Vectorized Math (NumPy/SciPy)', 'पायथन एवं सदिश गणित (NumPy)'],
       ['Feature Engineering & Missing Value Handling', 'फीचर इंजीनियरिंग एवं डेटा प्रीप्रोसेसिंग'],
@@ -1111,6 +1464,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'CyberDefense Academy',
     hiTeacher: 'साइबर सुरक्षा हिंदी कोर्स',
     defaultVideoId: VERIFIED_VIDEO_IDS.cyber,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Computer Networking (TCP/IP) + Linux Basics',
+          '2. Web Security (OWASP Top 10) + SIEM/Wireshark Labs',
+          '3. Earn Security+ / CEH & Join SOC or Pentesting Teams',
+        ],
+        hi: [
+          '1. कंप्यूटर नेटवर्किंग (TCP/IP) + लिनक्स आधार सीखें',
+          '2. वेब सुरक्षा (OWASP टॉप 10) + SIEM/Wireshark लैब अभ्यास',
+          '3. Security+ / CEH सर्टिफिकेशन के साथ SOC या पेंटेस्टिंग जॉब पाएं',
+        ],
+      },
+      eligibility: {
+        en: 'Age 18+ · IT / CS Diploma, BCA, BTech or self-taught hands-on lab portfolio.',
+        hi: 'आयु 18+ · IT/CS डिप्लोमा, BCA, BTech या प्रैक्टिकल CTF लैब पोर्टफोलियो।',
+      },
+      syllabusSummary: {
+        en: 'Networking, Linux, Nmap, Wireshark, OWASP Top 10, Cryptography & SOC.',
+        hi: 'नेटवर्किंग, लिनक्स, Nmap, Wireshark, OWASP टॉप 10, क्रिप्टोग्राफी व SOC।',
+      },
+      officialUrl: 'https://www.cert-in.org.in',
+      officialLabel: 'cert-in.org.in',
+    },
     modulePairs: [
       ['Cyber Security CIA Triad & Threat Landscape', 'साइबर सुरक्षा CIA त्रय एवं खतरे'],
       ['Networking: TCP/IP, Ports, DNS & Subnetting', 'नेटवर्किंग: TCP/IP, पोर्ट्स एवं सबनेटिंग'],
@@ -1138,6 +1515,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'Vayu Sena Mentors',
     hiTeacher: 'वायुसेना हिंदी तैयारी बैच',
     defaultVideoId: VERIFIED_VIDEO_IDS.physics12,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Phase-1 Online CBT (English, Physics, Maths / RAGA)',
+          '2. Phase-2 Physical Fitness (1.6 km run) + Adaptability & GD',
+          '3. Medical Exam & All-India Selection List (IAF)',
+        ],
+        hi: [
+          '1. फेज-1 ऑनलाइन परीक्षा (अंग्रेजी, भौतिकी, गणित / RAGA)',
+          '2. फेज-2 शारीरिक दक्षता (1.6 किमी दौड़) + GD टेस्ट',
+          '3. मेडिकल परीक्षा एवं अखिल भारतीय चयन सूची',
+        ],
+      },
+      eligibility: {
+        en: 'Age 17.5–21 yrs (Agniveer) / 20–24 yrs (AFCAT) · Class 12 PCM (Science) or 50% (Other) / Graduate.',
+        hi: 'आयु 17.5–21 वर्ष (अग्निवीर) / 20–24 वर्ष (AFCAT) · 12वीं PCM (50%) / स्नातक।',
+      },
+      syllabusSummary: {
+        en: '12th Physics & Maths (Science), RAGA Reasoning & GK (Non-Science) + English.',
+        hi: '12वीं भौतिकी व गणित (विज्ञान), RAGA रीजनिंग व GK + अंग्रेजी।',
+      },
+      officialUrl: 'https://agnipathvayu.cdac.in',
+      officialLabel: 'agnipathvayu.cdac.in',
+    },
     modulePairs: [
       ['Agniveer Vayu & AFCAT Exam Structure', 'अग्निवीर वायु एवं AFCAT परीक्षा पैटर्न'],
       ['Group X Physics: Kinematics, Laws & Gravitation', 'ग्रुप X भौतिकी: गतिकी, नियम एवं गुरुत्वाकर्षण'],
@@ -1165,6 +1566,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'NEET Toppers Guild',
     hiTeacher: 'NEET हिंदी माध्यम मिशन',
     defaultVideoId: VERIFIED_VIDEO_IDS.bioNeet,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. Class 11–12 PCB with line-by-line NCERT mastery',
+          '2. Crack NEET UG (720 Marks: 180 MCQs in 180 mins)',
+          '3. MCC / State Counselling → MBBS, BDS, BAMS at AIIMS/Govt Medical',
+        ],
+        hi: [
+          '1. कक्षा 11–12 PCB में NCERT लाइन-दर-लाइन पक्का करें',
+          '2. NEET UG (720 अंक: 180 प्रश्न) उच्च रैंक से पास करें',
+          '3. MCC / राज्य काउंसलिंग → AIIMS/सरकारी मेडिकल कॉलेज (MBBS)',
+        ],
+      },
+      eligibility: {
+        en: 'Age 17+ yrs (No upper age limit) · Class 12 passed with Physics, Chemistry, Biology (min 50% Gen / 40% Reserved).',
+        hi: 'आयु 17+ वर्ष (अधिकतम सीमा नहीं) · कक्षा 12 PCB के साथ उत्तीर्ण (50% सामान्य / 40% आरक्षित)।',
+      },
+      syllabusSummary: {
+        en: 'NCERT Class 11 & 12 Biology (90 Q), Chemistry (45 Q) & Physics (45 Q).',
+        hi: 'NCERT कक्षा 11 व 12 जीवविज्ञान (90 प्रश्न), रसायन (45) व भौतिकी (45)।',
+      },
+      officialUrl: 'https://neet.nta.nic.in',
+      officialLabel: 'neet.nta.nic.in',
+    },
     modulePairs: [
       ['NCERT Diversity in Living World & Classification', 'NCERT जीव जगत में विविधता एवं वर्गीकरण'],
       ['Structural Organization & Cell Biology', 'कोशिका विज्ञान एवं ऊतक संरचना'],
@@ -1192,6 +1617,30 @@ const COURSE_SEEDS: CourseSeed[] = [
     enTeacher: 'ICAI Scholar Circle',
     hiTeacher: 'CA हिंदी एवं द्विभाषी बैच',
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: {
+      ladder: {
+        en: [
+          '1. CA Foundation (4 Papers after Class 12) or Direct Entry after Graduation',
+          '2. CA Intermediate (Groups I & II) + 2 Years Articleship',
+          '3. CA Final → Chartered Accountant Membership (ICAI)',
+        ],
+        hi: [
+          '1. CA फाउंडेशन (12वीं के बाद) या स्नातक के बाद डायरेक्ट एंट्री',
+          '2. CA इंटरमीडिएट (ग्रुप I व II) + 2 वर्ष आर्टिकलशिप',
+          '3. CA फाइनल पास → चार्टर्ड अकाउंटेंट (ICAI सदस्यता)',
+        ],
+      },
+      eligibility: {
+        en: 'No Age Limit · Class 12 passed for CA Foundation; Graduate (55%/60%) for Direct Inter.',
+        hi: 'कोई आयु सीमा नहीं · CA फाउंडेशन हेतु 12वीं पास; डायरेक्ट इंटर हेतु स्नातक (55%/60%)।',
+      },
+      syllabusSummary: {
+        en: 'Accounting, Business Laws, Quantitative Aptitude & Business Economics.',
+        hi: 'लेखांकन, व्यापारिक कानून, मात्रात्मक योग्यता एवं व्यावसायिक अर्थशास्त्र।',
+      },
+      officialUrl: 'https://www.icai.org',
+      officialLabel: 'icai.org',
+    },
     modulePairs: [
       ['Accounting Standards, Ledger & Trial Balance', 'लेखांकन मानक, खाता बही व तलपट'],
       ['BRS, Depreciation & Rectification of Errors', 'बैंक समाधान विवरण, मूल्यह्रास व अशुद्धि सुधार'],
@@ -1217,6 +1666,7 @@ export const COURSES: CourseItem[] = COURSE_SEEDS.map((seed) => ({
   keywords: seed.keywords,
   playlistTopic: seed.playlistTopic,
   teacherChannel: { en: seed.enTeacher, hi: seed.hiTeacher },
+  roadmap: seed.roadmap,
   lectures: buildTenLectures(seed),
   quiz: buildDefaultQuiz(seed),
 }));
@@ -1253,6 +1703,30 @@ export function createDynamicCourse(rawQuery: string): CourseItem {
     enTeacher: `${cleanName} Teacher Playlist`,
     hiTeacher: `${cleanName} हिंदी प्लेलिस्ट`,
     defaultVideoId: VERIFIED_VIDEO_IDS.analytics,
+    roadmap: {
+      ladder: {
+        en: [
+          `1. Understand complete ${cleanName} exam pattern & syllabus`,
+          `2. Complete all 10 sequential lectures + handwritten revision`,
+          `3. Solve PYQs & timed mocks to qualify merit cut-off`,
+        ],
+        hi: [
+          `1. ${cleanName} का संपूर्ण परीक्षा पैटर्न व पाठ्यक्रम समझें`,
+          `2. सभी 10 क्रमिक लेक्चर व हस्तलिखित नोट्स पूरे करें`,
+          `3. PYQ व मॉक टेस्ट हल करके मेरिट कट-ऑफ पार करें`,
+        ],
+      },
+      eligibility: {
+        en: `Check official ${cleanName} notification for exact age & academic criteria (typically 18+ yrs).`,
+        hi: `${cleanName} की आधिकारिक अधिसूचना में आयु व शैक्षणिक योग्यता देखें (सामान्यतः 18+ वर्ष)।`,
+      },
+      syllabusSummary: {
+        en: `10-lecture structured syllabus covering foundations, formulas, tricks & PYQs for ${cleanName}.`,
+        hi: `${cleanName} के मूल सिद्धांत, सूत्र, शॉर्ट ट्रिक्स व PYQ पर आधारित 10-लेक्चर पाठ्यक्रम।`,
+      },
+      officialUrl: `https://www.google.com/search?q=${encodeURIComponent(cleanName + ' official notification syllabus')}`,
+      officialLabel: `${cleanName} Official Search`,
+    },
     modulePairs: [
       [`${cleanName} Syllabus, Exam Pattern & Strategy`, `${cleanName} पाठ्यक्रम, पैटर्न एवं रणनीति`],
       [`${cleanName} Foundation Concepts Part 1`, `${cleanName} आधारभूत सिद्धांत भाग 1`],
@@ -1277,6 +1751,7 @@ export function createDynamicCourse(rawQuery: string): CourseItem {
     keywords: seed.keywords,
     playlistTopic: seed.playlistTopic,
     teacherChannel: { en: seed.enTeacher, hi: seed.hiTeacher },
+    roadmap: seed.roadmap,
     lectures: buildTenLectures(seed),
     quiz: buildDefaultQuiz(seed),
   };
