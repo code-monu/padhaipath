@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+    --font-sans: 'DM Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-hand: 'Kalam', 'Noto Sans Devanagari', cursive;
+  }
+
+  body {
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.font-handwriting {
+  font-family: var(--font-hand);
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.notebook-paper {
+  background-image:
+    linear-gradient(90deg, transparent 3.25rem, rgba(239, 68, 68, 0.28) 3.25rem, rgba(239, 68, 68, 0.28) 3.35rem, transparent 3.35rem),
+    repeating-linear-gradient(to bottom, transparent, transparent 2.1rem, rgba(99, 102, 241, 0.14) 2.1rem, rgba(99, 102, 241, 0.14) 2.18rem);
+  background-size: 100% 100%, 100% 2.18rem;
+}
+
+.dark .notebook-paper {
+  background-image:
+    linear-gradient(90deg, transparent 3.25rem, rgba(248, 113, 113, 0.25) 3.25rem, rgba(248, 113, 113, 0.25) 3.35rem, transparent 3.35rem),
+    repeating-linear-gradient(to bottom, transparent, transparent 2.1rem, rgba(129, 140, 248, 0.14) 2.1rem, rgba(129, 140, 248, 0.14) 2.18rem);
+}
+
+@media print {
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-only-area {
+    display: block !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+}

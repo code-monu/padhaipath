@@ -1,0 +1,8 @@
+{
+  "name": "PadhaiPath",
+  "description": "Bilingual Hindi and English learning platform for Class 1-12, BTech, Govt Exams, and Careers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

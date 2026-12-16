@@ -1,0 +1,113 @@
+export type Medium = 'hi' | 'en';
+export type MainTab = 'learn' | 'rank' | 'monitor' | 'bazaar';
+export type StreamCategoryId = 'school' | 'btech' | 'govt' | 'career';
+
+export interface BilingualText {
+  en: string;
+  hi: string;
+}
+
+export interface LectureItem {
+  id: string;
+  number: number;
+  title: BilingualText;
+  duration: string;
+  playlistTopic: string;
+  keyPoints: {
+    en: string[];
+    hi: string[];
+  };
+  simpleExample: {
+    en: string;
+    hi: string;
+  };
+  handwrittenPoints: {
+    en: string[];
+    hi: string[];
+  };
+  formulaOrTrick: BilingualText;
+}
+
+export interface QuizQuestion {
+  id: string;
+  question: BilingualText;
+  options: {
+    en: string[];
+    hi: string[];
+  };
+  correctIndex: number;
+  explanation: BilingualText;
+}
+
+export interface CourseItem {
+  id: string;
+  category: StreamCategoryId;
+  title: BilingualText;
+  streamTag: BilingualText;
+  keywords: string[];
+  playlistTopic: string;
+  teacherChannel: BilingualText;
+  lectures: LectureItem[];
+  quiz: QuizQuestion[];
+}
+
+export interface FavoritePlaylist {
+  id: string;
+  courseId: string;
+  courseTitle: string;
+  lectureTitle: string;
+  playlistQuery: string;
+  medium: Medium;
+  savedAt: string;
+}
+
+export interface MistakeEntry {
+  id: string;
+  courseId: string;
+  courseTitle: BilingualText;
+  question: BilingualText;
+  yourAnswer: BilingualText;
+  correctAnswer: BilingualText;
+  explanation: BilingualText;
+  savedAt: string;
+  mastered: boolean;
+}
+
+export interface QuizResultRecord {
+  id: string;
+  courseId: string;
+  courseTitle: BilingualText;
+  score: number;
+  total: number;
+  percentage: number;
+  passed: boolean;
+  date: string;
+}
+
+export interface ExamCountdown {
+  id: string;
+  name: string;
+  date: string; // YYYY-MM-DD
+}
+
+export interface BazaarListing {
+  id: string;
+  title: string;
+  itemType: 'book' | 'notes';
+  examCategory: string;
+  city: string;
+  price: number;
+  condition: string;
+  whatsapp: string;
+  sellerName: string;
+  description: string;
+  postedAt: string;
+}
+
+export interface LocalRanker {
+  name: string;
+  city: string;
+  exam: string;
+  points: number;
+  dailyHours: number;
+}
