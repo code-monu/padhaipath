@@ -68,6 +68,34 @@ interface LearnWorkspaceProps {
 
 type VideoSubTab = 'notes' | 'handwritten' | 'doubt' | 'quiz';
 
+function buildLectureSearchQuery(
+  course: CourseItem,
+  lectureTitle: string,
+  medium: Medium
+): string {
+  const cleanTitle = lectureTitle.replace(/^(?:Lecture|लेक्चर)\s*\d+\s*:\s*/i, '').trim();
+  const shortCourseTag =
+    course.id === 'ssc'
+      ? 'SSC CGL'
+      : course.id === 'dsssb'
+      ? 'DSSSB'
+      : course.id === 'upsssc'
+      ? 'UPSSSC'
+      : course.id === 'banking'
+      ? 'Banking IBPS SBI'
+      : course.id === 'railway'
+      ? 'RRB Railway'
+      : course.id.startsWith('custom-')
+      ? ''
+      : course.title.en.split('(')[0].trim();
+
+  const parts = [cleanTitle, shortCourseTag, 'complete lecture'].filter(Boolean);
+  if (medium === 'hi' && !/[\u0900-\u097F]/.test(cleanTitle)) {
+    parts.push('hindi');
+  }
+  return parts.join(' ').replace(/\s+/g, ' ').trim();
+}
+
 export function LearnWorkspace({
   medium,
   activeCourse,
@@ -110,6 +138,7 @@ export function LearnWorkspace({
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const searchReqIdRef = useRef(0);
+  const searchCacheRef = useRef<Map<string, YouTubeSearchResult[]>>(new Map());
 
   useEffect(() => {
     return () => {
@@ -123,8 +152,28 @@ export function LearnWorkspace({
     const trimmed = query.trim();
     if (!trimmed) return;
     const reqId = ++searchReqIdRef.current;
-    setSearchLoading(true);
     setSearchError(null);
+
+    const cached = searchCacheRef.current.get(trimmed);
+    if (cached && cached.length > 0) {
+      setSearchLoading(false);
+      setSearchResults(cached);
+      if (autoPlayFirst && cached[0]) {
+        const first = cached[0];
+        setCustomEmbedUrl(
+          `https://www.youtube-nocookie.com/embed/${encodeURIComponent(first.videoId)}?autoplay=1&rel=0`
+        );
+        setCustomPlayingMeta({
+          videoId: first.videoId,
+          title: first.title,
+          channel: first.channel,
+          duration: first.duration,
+        });
+      }
+      return;
+    }
+
+    setSearchLoading(true);
 
     try {
       const res = await fetch(`/api/youtube-search?q=${encodeURIComponent(trimmed)}`);
@@ -142,6 +191,7 @@ export function LearnWorkspace({
         return;
       }
 
+      searchCacheRef.current.set(trimmed, data.results);
       setSearchResults(data.results);
       if (autoPlayFirst && data.results[0]) {
         const first = data.results[0];
@@ -178,16 +228,9 @@ export function LearnWorkspace({
 
     if (activeCourse) {
       const lec = activeCourse.lectures[activeLectureIdx] || activeCourse.lectures[0];
-      const suffix = medium === 'hi' ? 'hindi' : 'english';
-      const defaultTopic = `${lec.playlistTopic} ${suffix}`;
-      setPlaylistInput(defaultTopic);
-
-      if (activeCourse.id.startsWith('custom-')) {
-        void runYouTubeSearch(defaultTopic, true);
-      } else {
-        setSearchResults([]);
-        setSearchLoading(false);
-      }
+      const autoQuery = buildLectureSearchQuery(activeCourse, lec.title[medium], medium);
+      setPlaylistInput(autoQuery);
+      void runYouTubeSearch(autoQuery, true);
     } else {
       setSearchResults([]);
       setSearchLoading(false);
@@ -290,11 +333,15 @@ export function LearnWorkspace({
 
   if (activeCourse) {
     const lecture = activeCourse.lectures[activeLectureIdx] || activeCourse.lectures[0];
-    const mediumSuffix = medium === 'hi' ? 'hindi' : 'english';
+    const defaultLectureQuery = buildLectureSearchQuery(
+      activeCourse,
+      lecture.title[medium],
+      medium
+    );
     const fallbackSearchQuery =
       parseYouTubeUrl(playlistInput)
-        ? `${lecture.playlistTopic} ${mediumSuffix}`
-        : playlistInput.trim() || `${lecture.playlistTopic} ${mediumSuffix}`;
+        ? defaultLectureQuery
+        : playlistInput.trim() || defaultLectureQuery;
 
     const directEmbedUrl = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(
       lecture.videoId
@@ -493,83 +540,31 @@ export function LearnWorkspace({
               </div>
             </form>
 
-            {/* Live YouTube Search Error */}
-            {searchError && (
-              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                {searchError}
-              </div>
-            )}
-
-            {/* Live Clickable Search Results Video Cards */}
-            {searchResults.length > 0 && (
-              <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-[#312e81] dark:text-emerald-400">
-                    {medium === 'hi'
-                      ? `सही वीडियो चुनें (${searchResults.length} परिणाम)`
-                      : `Pick Exact Video to Play (${searchResults.length} results)`}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setSearchResults([])}
-                    className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                    <span>{medium === 'hi' ? 'बंद करें' : 'Hide'}</span>
-                  </button>
-                </div>
-
-                <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-                  {searchResults.map((item) => {
-                    const isPlayingCard = customPlayingMeta?.videoId === item.videoId;
-                    return (
-                      <button
-                        key={item.videoId}
-                        type="button"
-                        onClick={() => handleSelectSearchCard(item)}
-                        className={`flex items-start gap-2.5 rounded-lg border p-2 text-left transition-colors cursor-pointer ${
-                          isPlayingCard
-                            ? 'border-[#10b981] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30'
-                            : 'border-slate-200 bg-slate-50 hover:border-[#312e81] hover:bg-white dark:border-slate-800 dark:bg-slate-950 dark:hover:border-emerald-500'
-                        }`}
-                      >
-                        <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-md bg-slate-900">
-                          <img
-                            src={item.thumbnail}
-                            alt={item.title}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                          <span className="absolute bottom-1 right-1 rounded bg-slate-950/85 px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-white">
-                            {item.duration}
-                          </span>
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-900 dark:text-white">
-                            {item.title}
-                          </p>
-                          <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
-                            {item.channel}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
             {/* Video Embed */}
             <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-950 dark:border-slate-800">
-              <iframe
-                key={activeEmbedSrc}
-                src={activeEmbedSrc}
-                title={customPlayingMeta?.title || lecture.title[medium]}
-                className="h-full w-full"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                referrerPolicy="strict-origin-when-cross-origin"
-                allowFullScreen
-              />
+              {searchLoading && !customEmbedUrl ? (
+                <div className="flex h-full w-full flex-col items-center justify-center gap-2.5 p-6 text-center text-white">
+                  <Loader2 className="h-8 w-8 animate-spin text-[#10b981]" />
+                  <p className="text-xs sm:text-sm font-semibold">
+                    {medium === 'hi'
+                      ? 'सही लेक्चर वीडियो लोड हो रहा है...'
+                      : 'Loading matching lecture video...'}
+                  </p>
+                  <p className="max-w-md truncate text-[11px] text-slate-400">
+                    {playlistInput}
+                  </p>
+                </div>
+              ) : (
+                <iframe
+                  key={activeEmbedSrc}
+                  src={activeEmbedSrc}
+                  title={customPlayingMeta?.title || lecture.title[medium]}
+                  className="h-full w-full"
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  referrerPolicy="strict-origin-when-cross-origin"
+                  allowFullScreen
+                />
+              )}
             </div>
 
             {/* Video Controls & Open on YouTube Button */}
@@ -620,6 +615,72 @@ export function LearnWorkspace({
                 </button>
               </div>
             </div>
+
+            {/* Live YouTube Search Error */}
+            {searchError && (
+              <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                {searchError}
+              </div>
+            )}
+
+            {/* Live Clickable Search Results Video Cards */}
+            {searchResults.length > 0 && (
+              <div className="rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#312e81] dark:text-emerald-400">
+                    {medium === 'hi'
+                      ? `मिलते-जुलते लेक्चर वीडियो (${searchResults.length}) — कोई भी चुनें`
+                      : `Matching Lecture Videos (${searchResults.length}) — Click Any to Switch`}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setSearchResults([])}
+                    className="flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    <span>{medium === 'hi' ? 'बंद करें' : 'Hide'}</span>
+                  </button>
+                </div>
+
+                <div className="grid max-h-64 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                  {searchResults.map((item) => {
+                    const isPlayingCard = customPlayingMeta?.videoId === item.videoId;
+                    return (
+                      <button
+                        key={item.videoId}
+                        type="button"
+                        onClick={() => handleSelectSearchCard(item)}
+                        className={`flex items-start gap-2.5 rounded-lg border p-2 text-left transition-colors cursor-pointer ${
+                          isPlayingCard
+                            ? 'border-[#10b981] bg-emerald-50/70 dark:border-emerald-500 dark:bg-emerald-950/30'
+                            : 'border-slate-200 bg-slate-50 hover:border-[#312e81] hover:bg-white dark:border-slate-800 dark:bg-slate-950 dark:hover:border-emerald-500'
+                        }`}
+                      >
+                        <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-md bg-slate-900">
+                          <img
+                            src={item.thumbnail}
+                            alt={item.title}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                          <span className="absolute bottom-1 right-1 rounded bg-slate-950/85 px-1.5 py-0.5 font-mono-tabular text-[10px] font-semibold text-white">
+                            {item.duration}
+                          </span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="line-clamp-2 text-xs font-semibold leading-snug text-slate-900 dark:text-white">
+                            {item.title}
+                          </p>
+                          <p className="mt-1 truncate text-[11px] text-slate-500 dark:text-slate-400">
+                            {item.channel}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* 10 Sequential Lectures Sidebar */}
