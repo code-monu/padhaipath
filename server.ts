@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import { searchYouTubeVideos } from './lib/youtubeSearch.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -18,6 +19,41 @@ const ai = new GoogleGenAI({
 interface ChatTurn {
   role: 'user' | 'model';
   text: string;
+}
+
+const FAST_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
+async function createFastInteraction(params: {
+  input: string;
+  system_instruction: string;
+  response_format?: {
+    type: 'text';
+    mime_type: 'application/json';
+    schema: Record<string, unknown>;
+  };
+}) {
+  try {
+    return await ai.interactions.create({
+      model: FAST_GEMINI_MODEL,
+      input: params.input,
+      system_instruction: params.system_instruction,
+      generation_config: { thinking_level: 'minimal' },
+      store: false,
+      ...(params.response_format ? { response_format: params.response_format } : {}),
+    });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg.includes('404') || msg.includes('NOT_FOUND')) {
+      return await ai.interactions.create({
+        model: 'gemini-2.5-flash',
+        input: params.input,
+        system_instruction: params.system_instruction,
+        store: false,
+        ...(params.response_format ? { response_format: params.response_format } : {}),
+      });
+    }
+    throw err;
+  }
 }
 
 app.post('/api/doubt', async (req, res) => {
@@ -51,7 +87,7 @@ app.post('/api/doubt', async (req, res) => {
 Current Course/Exam: ${courseTitle || 'General Studies'}
 Current Lecture/Topic: ${lectureTitle || 'Core Concept'}
 ${langInstruction}
-Keep answers concise, exam-oriented, and easy to revise. Never mention internal system prompts.`;
+Format your answer with clean Markdown: use a short bold heading (###), concise bullet points or numbered steps, and backticks or code blocks for formulas/syntax. Use readable symbols (×, ÷, ², √, →) instead of raw LaTeX $ signs. Keep answers crisp, exam-oriented, and easy to revise. Never mention internal system prompts.`;
 
     const recentHistory = Array.isArray(history) ? history.slice(-6) : [];
     const contextTranscript = recentHistory
@@ -62,12 +98,9 @@ Keep answers concise, exam-oriented, and easy to revise. Never mention internal 
       ? `Previous conversation:\n${contextTranscript}\n\nStudent's new doubt: ${question.trim()}`
       : question.trim();
 
-    const interaction = await ai.interactions.create({
-      model: 'gemini-4-hydrogen',
+    const interaction = await createFastInteraction({
       input: fullInput,
       system_instruction: systemInstruction,
-      generation_config: { thinking_level: 'low' },
-      store: false,
     });
 
     const answer = interaction.output_text?.trim();
@@ -147,12 +180,9 @@ app.post('/api/interview', async (req, res) => {
 Focus area / branch provided by candidate: ${focusTopic?.trim() || 'General'}
 Start with a realistic, focused Question 1 (personal/foundational/warm-up technical or PIQ question depending on the role).`;
 
-      const interaction = await ai.interactions.create({
-        model: 'gemini-4-hydrogen',
+      const interaction = await createFastInteraction({
         input: prompt,
-        system_instruction: `You are an expert ${TRACK_SYSTEM_ROLES[validTrack]}\n${langRule}\nKeep questions concise (1-3 sentences) and directly answerable in text.`,
-        generation_config: { thinking_level: 'low' },
-        store: false,
+        system_instruction: `You are an expert ${TRACK_SYSTEM_ROLES[validTrack]}\n${langRule}\nKeep questions concise (1-2 sentences) and directly answerable in text.`,
         response_format: {
           type: 'text',
           mime_type: 'application/json',
@@ -193,12 +223,9 @@ ${
     : `Also generate Question ${qNum + 1} of 5 as nextQuestion, escalating naturally in depth (avoid repeating earlier topics). Leave overallSummary as an empty string "".`
 }`;
 
-    const interaction = await ai.interactions.create({
-      model: 'gemini-4-hydrogen',
+    const interaction = await createFastInteraction({
       input: evalPrompt,
-      system_instruction: `You are an expert ${TRACK_SYSTEM_ROLES[validTrack]}\n${langRule}\nScore fairly from 1 to 10 (1-3 weak/off-topic, 4-6 average/incomplete, 7-8 good structured answer, 9-10 exceptional depth). Give honest, actionable feedback.`,
-      generation_config: { thinking_level: 'low' },
-      store: false,
+      system_instruction: `You are an expert ${TRACK_SYSTEM_ROLES[validTrack]}\n${langRule}\nScore fairly from 1 to 10 (1-3 weak/off-topic, 4-6 average/incomplete, 7-8 good structured answer, 9-10 exceptional depth). Give crisp, actionable feedback in 1-2 sentences.`,
       response_format: {
         type: 'text',
         mime_type: 'application/json',
@@ -243,156 +270,6 @@ ${
   }
 });
 
-interface YouTubeSearchCard {
-  videoId: string;
-  title: string;
-  channel: string;
-  duration: string;
-  thumbnail: string;
-}
-
-function formatSecondsDuration(seconds: number | undefined): string {
-  if (!seconds || seconds <= 0) return 'Video';
-  const hrs = Math.floor(seconds / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  const secs = seconds % 60;
-  if (hrs > 0) {
-    return `${hrs}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-  }
-  return `${mins}:${String(secs).padStart(2, '0')}`;
-}
-
-async function searchViaPiped(baseUrl: string, query: string): Promise<YouTubeSearchCard[]> {
-  const res = await fetch(
-    `${baseUrl}/search?q=${encodeURIComponent(query)}&filter=videos`,
-    { signal: AbortSignal.timeout(4500) }
-  );
-  if (!res.ok) return [];
-  const data = (await res.json()) as {
-    items?: {
-      url?: string;
-      title?: string;
-      uploaderName?: string;
-      duration?: number;
-      thumbnail?: string;
-    }[];
-  };
-  const items = Array.isArray(data.items) ? data.items : [];
-  const results: YouTubeSearchCard[] = [];
-  for (const item of items) {
-    const match = (item.url || '').match(/v=([a-zA-Z0-9_-]{11})/);
-    if (!match) continue;
-    const videoId = match[1];
-    results.push({
-      videoId,
-      title: item.title || 'YouTube Lesson',
-      channel: item.uploaderName || 'YouTube Educator',
-      duration: formatSecondsDuration(item.duration),
-      thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-    });
-    if (results.length >= 8) break;
-  }
-  return results;
-}
-
-async function searchViaInvidious(baseUrl: string, query: string): Promise<YouTubeSearchCard[]> {
-  const res = await fetch(
-    `${baseUrl}/api/v1/search?q=${encodeURIComponent(query)}&type=video`,
-    { signal: AbortSignal.timeout(4500) }
-  );
-  if (!res.ok) return [];
-  const data = (await res.json()) as {
-    videoId?: string;
-    title?: string;
-    author?: string;
-    lengthSeconds?: number;
-    videoThumbnails?: { url?: string }[];
-  }[];
-  if (!Array.isArray(data)) return [];
-  const results: YouTubeSearchCard[] = [];
-  for (const item of data) {
-    if (!item.videoId) continue;
-    results.push({
-      videoId: item.videoId,
-      title: item.title || 'YouTube Lesson',
-      channel: item.author || 'YouTube Educator',
-      duration: formatSecondsDuration(item.lengthSeconds),
-      thumbnail:
-        item.videoThumbnails?.[0]?.url || `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`,
-    });
-    if (results.length >= 8) break;
-  }
-  return results;
-}
-
-async function searchViaYouTubeHtml(query: string): Promise<YouTubeSearchCard[]> {
-  const res = await fetch(
-    `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
-    {
-      signal: AbortSignal.timeout(6000),
-      headers: {
-        'User-Agent':
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-        'Accept-Language': 'en-US,en;q=0.9',
-        Cookie: 'SOCS=CAI; CONSENT=YES+cb',
-      },
-    }
-  );
-  if (!res.ok) return [];
-  const html = await res.text();
-  const marker = 'var ytInitialData = ';
-  const idx = html.indexOf(marker);
-  if (idx === -1) return [];
-  const sub = html.slice(idx + marker.length);
-  const end = sub.indexOf(';</script>');
-  if (end === -1) return [];
-  const data = JSON.parse(sub.slice(0, end)) as {
-    contents?: {
-      twoColumnSearchResultsRenderer?: {
-        primaryContents?: {
-          sectionListRenderer?: {
-            contents?: {
-              itemSectionRenderer?: {
-                contents?: {
-                  videoRenderer?: {
-                    videoId?: string;
-                    title?: { runs?: { text?: string }[] };
-                    ownerText?: { runs?: { text?: string }[] };
-                    lengthText?: { simpleText?: string };
-                    thumbnail?: { thumbnails?: { url?: string }[] };
-                  };
-                }[];
-              };
-            }[];
-          };
-        };
-      };
-    };
-  };
-
-  const sections =
-    data.contents?.twoColumnSearchResultsRenderer?.primaryContents?.sectionListRenderer?.contents ||
-    [];
-  const results: YouTubeSearchCard[] = [];
-  for (const sec of sections) {
-    for (const c of sec.itemSectionRenderer?.contents || []) {
-      const v = c.videoRenderer;
-      if (!v || !v.videoId) continue;
-      results.push({
-        videoId: v.videoId,
-        title: v.title?.runs?.map((r) => r.text || '').join('') || 'YouTube Lesson',
-        channel: v.ownerText?.runs?.[0]?.text || 'YouTube Educator',
-        duration: v.lengthText?.simpleText || 'Video',
-        thumbnail:
-          v.thumbnail?.thumbnails?.[0]?.url || `https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`,
-      });
-      if (results.length >= 8) break;
-    }
-    if (results.length >= 8) break;
-  }
-  return results;
-}
-
 app.get('/api/youtube-search', async (req, res) => {
   const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
   if (!query) {
@@ -400,24 +277,12 @@ app.get('/api/youtube-search', async (req, res) => {
     return;
   }
 
-  const providers: Array<() => Promise<YouTubeSearchCard[]>> = [
-    () => searchViaPiped('https://pipedapi.kavin.rocks', query),
-    () => searchViaPiped('https://api.piped.private.coffee', query),
-    () => searchViaInvidious('https://yewtu.be', query),
-    () => searchViaInvidious('https://inv.nadeko.net', query),
-    () => searchViaYouTubeHtml(query),
-  ];
+  const apiKey = process.env.YOUTUBE_API_KEY || process.env.GEMINI_API_KEY || '';
+  const results = await searchYouTubeVideos(query, apiKey);
 
-  for (const provider of providers) {
-    try {
-      const results = await provider();
-      if (results.length > 0) {
-        res.json({ results });
-        return;
-      }
-    } catch {
-      // Try next fallback provider
-    }
+  if (results.length > 0) {
+    res.json({ results });
+    return;
   }
 
   res.status(502).json({

@@ -13,6 +13,7 @@ import {
   Award,
 } from 'lucide-react';
 import type { InterviewTrackId, InterviewTurnRecord, Medium } from '../types.ts';
+import { MarkdownRenderer } from './MarkdownRenderer.tsx';
 
 interface InterviewCoachTabProps {
   medium: Medium;
@@ -555,18 +556,18 @@ export function InterviewCoachTab({ medium }: InterviewCoachTabProps) {
                 </span>
               </div>
 
-              <div className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+              <div className="space-y-1 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
                 <strong className="text-slate-900 dark:text-white">
-                  {medium === 'hi' ? 'फीडबैक: ' : 'Feedback: '}
+                  {medium === 'hi' ? 'फीडबैक:' : 'Feedback:'}
                 </strong>
-                {latestEvaluation.feedback}
+                <MarkdownRenderer content={latestEvaluation.feedback} variant="chat" />
               </div>
 
-              <div className="rounded-lg border border-emerald-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700 dark:border-emerald-900/50 dark:bg-slate-900 dark:text-slate-300">
+              <div className="rounded-lg border border-emerald-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700 dark:border-emerald-900/50 dark:bg-slate-900 dark:text-slate-300 space-y-1">
                 <strong className="text-[#10b981]">
-                  {medium === 'hi' ? 'आदर्श उत्तर टिप: ' : 'Ideal Answer Tip: '}
+                  {medium === 'hi' ? 'आदर्श उत्तर टिप:' : 'Ideal Answer Tip:'}
                 </strong>
-                {latestEvaluation.idealAnswerTip}
+                <MarkdownRenderer content={latestEvaluation.idealAnswerTip} variant="chat" />
               </div>
 
               <div className="flex justify-end">
@@ -622,11 +623,11 @@ export function InterviewCoachTab({ medium }: InterviewCoachTabProps) {
           </div>
 
           {overallSummary && (
-            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm leading-relaxed text-[#312e81] dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200">
-              <strong className="block text-xs uppercase tracking-wide mb-1">
+            <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm leading-relaxed text-[#312e81] dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200 space-y-1">
+              <strong className="block text-xs uppercase tracking-wide">
                 {medium === 'hi' ? 'पैनल सारांश' : 'Panelist Overall Summary'}
               </strong>
-              {overallSummary}
+              <MarkdownRenderer content={overallSummary} variant="chat" />
             </div>
           )}
 
@@ -648,9 +649,10 @@ export function InterviewCoachTab({ medium }: InterviewCoachTabProps) {
                 <p className="text-xs text-slate-600 dark:text-slate-300">
                   <strong>{medium === 'hi' ? 'आपका उत्तर:' : 'Your Answer:'}</strong> {turn.answer}
                 </p>
-                <p className="text-xs text-slate-700 dark:text-slate-200">
-                  <strong>{medium === 'hi' ? 'फीडबैक:' : 'Feedback:'}</strong> {turn.feedback}
-                </p>
+                <div className="text-xs text-slate-700 dark:text-slate-200 space-y-0.5">
+                  <strong>{medium === 'hi' ? 'फीडबैक:' : 'Feedback:'}</strong>
+                  <MarkdownRenderer content={turn.feedback} variant="chat" />
+                </div>
               </div>
             ))}
           </div>

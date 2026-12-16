@@ -46,13 +46,23 @@ export interface LectureItem {
   duration: string;
   videoId: string;
   playlistTopic: string;
+  introduction: BilingualText;
   keyPoints: {
     en: string[];
     hi: string[];
   };
+  formulasOrCode: BilingualText;
   simpleExample: {
     en: string;
     hi: string;
+  };
+  examTricks: {
+    en: string[];
+    hi: string[];
+  };
+  practiceQuestions: {
+    en: string[];
+    hi: string[];
   };
   pyq: {
     en: string;

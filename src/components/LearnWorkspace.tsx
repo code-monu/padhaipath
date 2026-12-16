@@ -49,6 +49,7 @@ import type {
 } from '../types.ts';
 import { DoubtChat } from './DoubtChat.tsx';
 import { QuizAndCertificate } from './QuizAndCertificate.tsx';
+import { MarkdownRenderer, stripMarkdownForSpeech } from './MarkdownRenderer.tsx';
 
 interface LearnWorkspaceProps {
   medium: Medium;
@@ -361,30 +362,33 @@ export function LearnWorkspace({
     const isFavorited = favoritePlaylists.some((f) => f.id === favId);
     const isLectureDone = completedLectures.includes(lecture.id);
 
-    const speechText = [
-      lecture.title[medium],
-      ...lecture.keyPoints[medium],
-      showSimpleExample ? lecture.simpleExample[medium] : '',
-      lecture.pyq[medium],
-      lecture.formulaOrTrick[medium],
-    ]
-      .filter(Boolean)
-      .join('. ');
+    const speechText = stripMarkdownForSpeech(
+      [
+        lecture.title[medium],
+        lecture.introduction[medium],
+        ...lecture.keyPoints[medium],
+        showSimpleExample ? lecture.simpleExample[medium] : '',
+        ...lecture.examTricks[medium],
+        ...lecture.practiceQuestions[medium],
+      ]
+        .filter(Boolean)
+        .join('. ')
+    );
 
     return (
       <div className="space-y-6">
         {/* Top Workspace Bar with Clear "← Back" Button */}
-        <div className="flex flex-wrap items-center justify-between gap-3 no-print">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between no-print">
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
             <button
               type="button"
               onClick={() => onSelectCourse(null)}
-              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap"
+              className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800 cursor-pointer whitespace-nowrap shrink-0"
             >
               {medium === 'hi' ? '← वापस' : '← Back'}
             </button>
-            <div>
-              <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white break-words">
                 {activeCourse.title[medium]}
               </h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -486,7 +490,7 @@ export function LearnWorkspace({
 
         {/* Video Player + 10-Lecture Queue */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 items-start no-print">
-          <div className="lg:col-span-8 space-y-3">
+          <div className="lg:col-span-8 min-w-0 space-y-3">
             {/* Search YouTube Videos OR Paste Any Video / Playlist URL */}
             <form
               onSubmit={handleVideoSearchOrPaste}
@@ -568,12 +572,12 @@ export function LearnWorkspace({
             </div>
 
             {/* Video Controls & Open on YouTube Button */}
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900">
-              <div className="min-w-0 flex-1">
-                <h2 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-white">
+            <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:p-4 xl:flex-row xl:items-center xl:justify-between dark:border-slate-800 dark:bg-slate-900">
+              <div className="w-full min-w-0 xl:flex-1">
+                <h2 className="text-sm sm:text-base font-semibold leading-snug text-slate-900 dark:text-white break-words">
                   {customPlayingMeta ? customPlayingMeta.title : lecture.title[medium]}
                 </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {customPlayingMeta
                     ? [
                         customPlayingMeta.channel,
@@ -586,27 +590,27 @@ export function LearnWorkspace({
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
+              <div className="flex w-full flex-wrap items-center gap-2 xl:w-auto xl:shrink-0">
                 <a
                   href={youtubeExternalUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
+                  className="flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap"
                 >
-                  <ExternalLink className="h-3.5 w-3.5 text-[#312e81] dark:text-emerald-400" />
+                  <ExternalLink className="h-3.5 w-3.5 text-[#312e81] dark:text-emerald-400 shrink-0" />
                   <span>{medium === 'hi' ? 'YouTube पर खोलें' : 'Open on YouTube'}</span>
                 </a>
 
                 <button
                   type="button"
                   onClick={() => onToggleLectureComplete(lecture.id)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`flex flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     isLectureDone
                       ? 'bg-[#10b981] text-white'
                       : 'bg-[#312e81] text-white hover:bg-indigo-800'
                   }`}
                 >
-                  <CheckCircle2 className="h-4 w-4" />
+                  <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>
                     {isLectureDone
                       ? medium === 'hi' ? 'पूर्ण हो गया ✓' : 'Completed ✓'
@@ -834,8 +838,8 @@ export function LearnWorkspace({
                   </button>
                 </div>
 
-                {/* Print-ready PadhaiPath Branded Sheet (Topic Notes + Simple Example + PYQs) */}
-                <div className="space-y-4">
+                {/* Print-ready PadhaiPath Branded 5-Section Structured Notes */}
+                <div className="space-y-5">
                   <div className="border-b-2 border-[#312e81]/20 pb-3 dark:border-slate-800">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="text-xs font-bold tracking-wide uppercase text-[#10b981]">
@@ -850,38 +854,89 @@ export function LearnWorkspace({
                     </h3>
                   </div>
 
-                  <ul className="space-y-2.5 text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-                    {lecture.keyPoints[medium].map((pt, idx) => (
-                      <li key={idx} className="flex items-start gap-2.5">
-                        <span className="mt-1 font-mono-tabular text-xs font-bold text-[#312e81] dark:text-emerald-400">
-                          0{idx + 1}.
-                        </span>
-                        <span>{pt}</span>
-                      </li>
-                    ))}
-                  </ul>
-
-                  {showSimpleExample && (
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-sm leading-relaxed text-emerald-950 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-100">
-                      <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400">
-                        {medium === 'hi' ? 'सरल उदाहरण' : 'Simple Example'}
-                      </p>
-                      <p className="mt-1">{lecture.simpleExample[medium]}</p>
-                    </div>
-                  )}
-
-                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-sm leading-relaxed text-slate-800 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-200">
-                    <p className="text-xs font-bold uppercase tracking-wide text-[#312e81] dark:text-emerald-400">
-                      {medium === 'hi' ? 'पिछला परीक्षा प्रश्न (PYQ)' : 'Previous Year Question (PYQ)'}
-                    </p>
-                    <p className="mt-1">{lecture.pyq[medium]}</p>
+                  {/* 1. Introduction */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 dark:border-slate-800 dark:bg-slate-950/60">
+                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#312e81] dark:text-emerald-400">
+                      {medium === 'hi' ? '1. परिचय (Introduction)' : '1. Introduction'}
+                    </h4>
+                    <MarkdownRenderer content={lecture.introduction[medium]} className="mt-1.5" />
                   </div>
 
-                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 text-sm text-[#312e81] dark:border-indigo-900/60 dark:bg-indigo-950/30 dark:text-indigo-200">
-                    <span className="font-bold">
-                      {medium === 'hi' ? 'मुख्य सूत्र / शॉर्ट ट्रिक: ' : 'Key Formula / Exam Trick: '}
-                    </span>
-                    {lecture.formulaOrTrick[medium]}
+                  {/* 2. Key Concepts */}
+                  <div className="space-y-2.5">
+                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#312e81] dark:text-emerald-400">
+                      {medium === 'hi' ? '2. मुख्य अवधारणाएं (Key Concepts)' : '2. Key Concepts'}
+                    </h4>
+                    <ul className="space-y-2.5">
+                      {lecture.keyPoints[medium].map((pt, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-950/40"
+                        >
+                          <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-indigo-50 font-mono-tabular text-xs font-bold text-[#312e81] dark:bg-indigo-950 dark:text-emerald-400">
+                            0{idx + 1}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <MarkdownRenderer content={pt} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* 3. Important Formulas / Code Examples */}
+                  <div className="space-y-3">
+                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#312e81] dark:text-emerald-400">
+                      {medium === 'hi'
+                        ? '3. महत्वपूर्ण सूत्र एवं कोड उदाहरण (Formulas / Code Examples)'
+                        : '3. Important Formulas / Code Examples'}
+                    </h4>
+                    <MarkdownRenderer content={lecture.formulasOrCode[medium]} />
+
+                    {showSimpleExample && (
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/50 dark:bg-emerald-950/30">
+                        <p className="text-xs font-bold uppercase tracking-wide text-emerald-700 dark:text-emerald-400 mb-1">
+                          {medium === 'hi' ? 'हल किया गया सरल उदाहरण' : 'Worked Simple Example'}
+                        </p>
+                        <MarkdownRenderer content={lecture.simpleExample[medium]} />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 4. Exam Tricks */}
+                  <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-4 dark:border-indigo-900/60 dark:bg-indigo-950/30 space-y-2">
+                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#312e81] dark:text-indigo-300">
+                      {medium === 'hi' ? '4. परीक्षा शॉर्ट ट्रिक्स (Exam Tricks)' : '4. Exam Tricks'}
+                    </h4>
+                    <ul className="space-y-2">
+                      {lecture.examTricks[medium].map((trick, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="mt-1 text-xs font-bold text-[#10b981] shrink-0">★</span>
+                          <div className="min-w-0 flex-1">
+                            <MarkdownRenderer content={trick} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* 5. Practice Questions */}
+                  <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-950 space-y-2.5">
+                    <h4 className="font-display text-xs font-bold uppercase tracking-wider text-[#312e81] dark:text-emerald-400">
+                      {medium === 'hi'
+                        ? '5. अभ्यास प्रश्न एवं PYQ (Practice Questions)'
+                        : '5. Practice Questions & PYQs'}
+                    </h4>
+                    <div className="space-y-2.5">
+                      {lecture.practiceQuestions[medium].map((qText, i) => (
+                        <div
+                          key={i}
+                          className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-900"
+                        >
+                          <MarkdownRenderer content={qText} />
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -889,11 +944,11 @@ export function LearnWorkspace({
 
             {videoTab === 'handwritten' && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between no-print">
+                <div className="flex flex-wrap items-center justify-between gap-2 no-print">
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                     {medium === 'hi'
-                      ? 'छात्रों द्वारा तैयार रिवीजन कॉपी फॉर्मेट'
-                      : 'Revision register format optimized for quick memory recall'}
+                      ? 'रंगीन हाइलाइटर और मार्जिन के साथ छात्रों की रिवीजन कॉपी'
+                      : 'Lined student register format with highlighter accents & quick-revision margins'}
                   </p>
                   <button
                     type="button"
@@ -905,26 +960,95 @@ export function LearnWorkspace({
                   </button>
                 </div>
 
-                <div className="print-only-area notebook-paper rounded-xl border border-slate-300 bg-[#fffef8] p-6 pl-16 shadow-xs dark:border-slate-700 dark:bg-slate-900/90">
-                  <div className="flex flex-wrap items-center justify-between border-b border-indigo-200/70 pb-2 dark:border-slate-700">
-                    <span className="font-handwriting text-lg font-bold text-[#312e81] dark:text-indigo-300">
+                <div className="print-only-area notebook-paper rounded-xl border border-amber-200/90 py-5 pl-12 pr-4 sm:py-7 sm:pl-20 sm:pr-7 dark:border-slate-700">
+                  {/* Decorative spiral/register binder holes inside left margin */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-2.5 sm:left-4 top-8 bottom-8 flex flex-col justify-between"
+                  >
+                    {[0, 1, 2, 3, 4].map((dot) => (
+                      <span
+                        key={dot}
+                        className="h-3.5 w-3.5 sm:h-4 sm:w-4 rounded-full border border-slate-300 bg-slate-100 shadow-inner dark:border-slate-600 dark:bg-slate-950"
+                      />
+                    ))}
+                  </div>
+
+                  {/* Notebook Top Header */}
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-red-400/50 pb-2">
+                    <span className="font-handwriting text-xl sm:text-2xl font-bold text-[#312e81] dark:text-indigo-300">
                       {activeCourse.title[medium]} — {lecture.title[medium]}
                     </span>
-                    <span className="font-handwriting text-sm text-red-600 dark:text-red-400">
-                      Page #{lecture.number}
+                    <span className="font-handwriting text-base sm:text-lg font-bold text-red-600 dark:text-red-400">
+                      Page #{lecture.number} · {lecture.duration}
                     </span>
                   </div>
 
-                  <div className="mt-4 space-y-4 font-handwriting text-lg leading-[2.18rem] text-slate-800 dark:text-slate-100">
-                    {lecture.handwrittenPoints[medium].map((line, i) => (
-                      <p key={i}>
-                        <span className="mr-2 font-bold text-emerald-700 dark:text-emerald-400">→</span>
-                        {line}
-                      </p>
-                    ))}
-                    <div className="mt-4 inline-block rounded-lg border-2 border-dashed border-emerald-600/70 bg-emerald-50/70 px-4 py-2 text-base text-emerald-950 dark:bg-emerald-950/40 dark:text-emerald-200">
-                      <strong>★ Imp Note: </strong>
-                      {lecture.formulaOrTrick[medium]}
+                  <div className="mt-4 space-y-5 font-handwriting text-[1.15rem] sm:text-[1.25rem] leading-[2rem] text-slate-800 dark:text-slate-100">
+                    {/* 1. Intro */}
+                    <div>
+                      <span className="ink-highlight-yellow font-bold text-[#312e81] dark:text-amber-200">
+                        {medium === 'hi' ? '1. परिचय:' : '1. Intro:'}
+                      </span>
+                      <MarkdownRenderer content={lecture.introduction[medium]} variant="notebook" className="mt-1" />
+                    </div>
+
+                    {/* 2. Key Concepts */}
+                    <div>
+                      <span className="ink-highlight-green font-bold text-emerald-950 dark:text-emerald-200">
+                        {medium === 'hi' ? '2. मुख्य बिंदु (Key Concepts):' : '2. Key Concepts:'}
+                      </span>
+                      <div className="mt-1 space-y-1">
+                        {lecture.keyPoints[medium].map((line, i) => (
+                          <div key={i} className="flex items-start gap-2">
+                            <span className="font-bold text-red-600 dark:text-red-400 shrink-0">→</span>
+                            <MarkdownRenderer content={line} variant="notebook" className="min-w-0 flex-1" />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 3. Formula / Code Box */}
+                    <div className="rounded-xl border-2 border-dashed border-emerald-600/70 bg-emerald-50/60 p-3.5 sm:p-4 dark:bg-emerald-950/30">
+                      <span className="ink-highlight-yellow text-base sm:text-lg font-bold text-[#312e81] dark:text-amber-200">
+                        {medium === 'hi' ? '3. सूत्र / कोड बॉक्स:' : '3. Formula / Code Box:'}
+                      </span>
+                      <div className="mt-2">
+                        <MarkdownRenderer content={lecture.formulasOrCode[medium]} />
+                      </div>
+                      <div className="mt-2 border-t border-emerald-300/60 pt-2 dark:border-emerald-800/60">
+                        <MarkdownRenderer content={lecture.simpleExample[medium]} variant="notebook" />
+                      </div>
+                    </div>
+
+                    {/* 4. Exam Tricks */}
+                    <div>
+                      <span className="ink-highlight-yellow font-bold text-[#312e81] dark:text-amber-200">
+                        {medium === 'hi' ? '4. टॉपर्स एग्जाम ट्रिक्स ★' : '4. Topper Exam Tricks ★'}
+                      </span>
+                      <div className="mt-1 space-y-1">
+                        {lecture.examTricks[medium].map((trick, i) => (
+                          <div key={i} className="flex items-start gap-2">
+                            <span className="font-bold text-[#10b981] shrink-0">★</span>
+                            <MarkdownRenderer content={trick} variant="notebook" className="min-w-0 flex-1" />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* 5. Practice Questions */}
+                    <div>
+                      <span className="ink-highlight-green font-bold text-emerald-950 dark:text-emerald-200">
+                        {medium === 'hi' ? '5. त्वरित अभ्यास प्रश्न ✓' : '5. Quick Practice Check ✓'}
+                      </span>
+                      <div className="mt-1 space-y-1">
+                        {lecture.practiceQuestions[medium].map((q, i) => (
+                          <div key={i} className="flex items-start gap-2">
+                            <span className="font-bold text-[#312e81] dark:text-emerald-400 shrink-0">Q{i + 1}.</span>
+                            <MarkdownRenderer content={q.replace(/^\*\*(?:Q|प्रश्न)\s*\d+(?:\s*\(PYQ\))?[.:]*\*\*\s*/i, '')} variant="notebook" className="min-w-0 flex-1" />
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Send, Loader2, RotateCcw } from 'lucide-react';
 import type { Medium } from '../types.ts';
+import { MarkdownRenderer } from './MarkdownRenderer.tsx';
 
 interface ChatMessage {
   role: 'user' | 'model';
@@ -123,13 +124,17 @@ export function DoubtChat({ courseTitle, lectureTitle, medium }: DoubtChatProps)
               className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
             >
               <div
-                className={`max-w-[85%] rounded-xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap ${
+                className={`max-w-[90%] sm:max-w-[85%] rounded-xl px-4 py-3 text-sm leading-relaxed ${
                   msg.role === 'user'
-                    ? 'bg-[#312e81] text-white'
+                    ? 'bg-[#312e81] text-white whitespace-pre-wrap'
                     : 'border border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100'
                 }`}
               >
-                {msg.text}
+                {msg.role === 'model' ? (
+                  <MarkdownRenderer content={msg.text} variant="chat" />
+                ) : (
+                  msg.text
+                )}
               </div>
             </div>
           ))

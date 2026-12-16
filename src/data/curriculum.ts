@@ -97,6 +97,332 @@ interface CourseSeed {
   }[];
 }
 
+function buildTopicSpecificNotes(
+  seed: CourseSeed,
+  enTopic: string,
+  hiTopic: string,
+  num: number
+) {
+  const lower = `${seed.id} ${enTopic}`.toLowerCase();
+
+  // 1. Quantitative / Maths topics (Number System, Percentage, Ratio, Speed, Algebra/Trig)
+  if (/number system|hcf|lcm|real numbers|simplification/.test(lower)) {
+    return {
+      introEn: `**${enTopic}** is the bedrock of Arithmetic in **${seed.enTitle}**. Questions on divisibility rules, unit digits, remainders, and HCF–LCM appear in almost every shift (typically 2–4 high-scoring marks).`,
+      introHi: `**${hiTopic}** **${seed.hiTitle}** के अंकगणित की नींव है। विभाज्यता नियम, इकाई अंक, शेषफल प्रमेय और HCF–LCM से लगभग हर शिफ्ट में 2–4 पक्के प्रश्न पूछे जाते हैं।`,
+      keyPointsEn: [
+        `**Classification & Divisibility:** Natural, Whole, Integers, Rational & Prime numbers; quick checks for \`3\` (digit sum), \`4\` (last 2 digits), \`8\` (last 3 digits), \`9\` (digit sum), and \`11\` (alternating sum difference = 0 or 11k).`,
+        `**Unit Digit Cyclicity:** Powers of \`2, 3, 7, 8\` repeat every **4 steps**; \`4, 9\` repeat every **2 steps**; \`0, 1, 5, 6\` always keep the same unit digit.`,
+        `**HCF & LCM Relation:** For any two integers \`a\` and \`b\`, \`HCF(a, b) × LCM(a, b) = a × b\`. HCF always divides LCM completely.`,
+        `**Remainder Theorem:** Split \`(a × b) mod n\` into \`((a mod n) × (b mod n)) mod n\`, and use negative remainders (e.g. \`19 ≡ -1 (mod 20)\`) to simplify large powers.`,
+      ],
+      keyPointsHi: [
+        `**संख्या वर्गीकरण व विभाज्यता:** प्राकृतिक, पूर्ण, पूर्णांक, परिमेय और अभाज्य संख्याएं; \`3\` व \`9\` (अंकों का योग), \`4\` (अंतिम 2 अंक), \`8\` (अंतिम 3 अंक), और \`11\` (सम-विषम स्थान के अंकों का अंतर \`0\` या \`11k\`)।`,
+        `**इकाई अंक चक्रीयता:** \`2, 3, 7, 8\` की घातें हर **4** चरण में दोहराती हैं; \`4, 9\` हर **2** में; और \`0, 1, 5, 6\` का इकाई अंक कभी नहीं बदलता।`,
+        `**HCF व LCM संबंध:** किन्हीं दो संख्याओं के लिए \`HCF × LCM = पहली संख्या × दूसरी संख्या\`, तथा HCF हमेशा LCM को पूर्णतः विभाजित करता है।`,
+        `**शेषफल प्रमेय:** बड़े गुणनफल में \`-1\` या \`+1\` शेषफल बनाकर घातों को तुरंत सरल करें।`,
+      ],
+      formulasEn: `\`\`\`text
+• HCF(a, b) × LCM(a, b) = a × b
+• HCF of Fractions = HCF(Numerators) / LCM(Denominators)
+• LCM of Fractions = LCM(Numerators) / HCF(Denominators)
+• Sum of first n natural nos = n(n + 1) / 2
+• Number of factors of N = pᵃ · qᵇ  ⇒  (a + 1)(b + 1)
+\`\`\``,
+      formulasHi: `\`\`\`text
+• HCF(a, b) × LCM(a, b) = a × b
+• भिन्नों का HCF = अंशों का HCF / हरों का LCM
+• भिन्नों का LCM = अंशों का LCM / हरों का HCF
+• प्रथम n प्राकृतिक संख्याओं का योग = n(n + 1) / 2
+• N = pᵃ · qᵇ के कुल गुणनखंड = (a + 1)(b + 1)
+\`\`\``,
+      exampleEn: `**Solved Example:** Find the unit digit of \`7²⁰²⁵\` and the LCM of \`(2/3, 4/9)\`.\n1. Divide exponent \`2025\` by \`4\` ⇒ Remainder = \`1\` ⇒ Unit digit = \`7¹ = 7\`.\n2. \`LCM(2/3, 4/9) = LCM(2, 4) / HCF(3, 9) = 4 / 3\`.`,
+      exampleHi: `**हल उदाहरण:** \`7²⁰²⁵\` का इकाई अंक और \`(2/3, 4/9)\` का LCM ज्ञात करें।\n1. घात \`2025\` को \`4\` से भाग दें ⇒ शेषफल = \`1\` ⇒ इकाई अंक = \`7¹ = 7\`।\n2. \`LCM(2/3, 4/9) = LCM(2, 4) / HCF(3, 9) = 4 / 3\`।`,
+      tricksEn: [
+        `**Option Divisibility Filter:** Before full calculation, check whether the asked value must be divisible by \`9\`, \`11\`, or \`8\`—eliminate 2–3 wrong options in 5 seconds.`,
+        `**Remainder Shortcut:** When exponent \`n\` is divisible by \`4\`, replace \`n\` by \`4\` (never \`0\`) while finding unit digits.`,
+        seed.trickEn,
+      ],
+      tricksHi: [
+        `**विकल्प विभाज्यता ट्रिक:** पूरा हल करने से पहले देखें कि उत्तर \`9\`, \`11\` या \`8\` से कटता है या नहीं—5 सेकंड में गलत विकल्प हट जाते हैं।`,
+        `**घात 4 नियम:** जब घात \`4\` से पूरी तरह कट जाए, तो इकाई अंक निकालते समय घात को \`0\` नहीं बल्कि \`4\` मानें।`,
+        seed.trickHi,
+      ],
+      practiceEn: [
+        `**Q1.** If HCF of two numbers is \`12\` and their LCM is \`360\`, and one number is \`60\`, find the other. **Ans:** \`(12 × 360) / 60 = 72\`.`,
+        `**Q2.** Find the smallest 4-digit number divisible by \`12, 15, 18\`. **Ans:** \`LCM = 180\` ⇒ \`180 × 6 = 1080\`.`,
+        `**Q3 (PYQ):** What is the remainder when \`17²⁰⁰\` is divided by \`18\`? **Ans:** \`(-1)²⁰⁰ = +1\`.`,
+      ],
+      practiceHi: [
+        `**प्रश्न 1.** दो संख्याओं का HCF \`12\` व LCM \`360\` है। यदि एक संख्या \`60\` है, तो दूसरी संख्या क्या होगी? **उत्तर:** \`(12 × 360) / 60 = 72\`।`,
+        `**प्रश्न 2.** \`12, 15, 18\` से विभाज्य सबसे छोटी 4-अंकीय संख्या बताएं। **उत्तर:** \`LCM = 180\` ⇒ \`180 × 6 = 1080\`।`,
+        `**प्रश्न 3 (PYQ):** \`17²⁰⁰\` को \`18\` से भाग देने पर शेषफल क्या बचेगा? **उत्तर:** \`(-1)²⁰⁰ = 1\`।`,
+      ],
+    };
+  }
+
+  if (/percentage|profit|discount|si\/ci|interest/.test(lower)) {
+    return {
+      introEn: `**${enTopic}** converts real-world price, tax, markup, and interest problems into fast fraction ratios in **${seed.enTitle}**. Mastering fraction equivalents saves 40% of calculation time across Quant and DI.`,
+      introHi: `**${hiTopic}** **${seed.hiTitle}** में मूल्य, लाभ-हानि, छूट और ब्याज के प्रश्नों को तेज़ भिन्न अनुपात में बदल देता है। भिन्न मान याद होने से अंकगणित व DI में 40% समय बचता है।`,
+      keyPointsEn: [
+        `**Fraction Equivalents:** Memorize \`1/2 = 50%\`, \`1/3 = 33.33%\`, \`1/4 = 25%\`, \`1/5 = 20%\`, \`1/6 = 16.66%\`, \`1/7 = 14.28%\`, \`1/8 = 12.5%\`, \`1/9 = 11.11%\`, \`1/12 = 8.33%\`.`,
+        `**Base Value Clarity:** Profit/Loss % is always calculated on **Cost Price (CP)** unless stated otherwise; Discount % is always calculated on **Marked Price (MP)**.`,
+        `**Successive Change:** Two consecutive changes \`x%\` and \`y%\` combine into a single net percentage change \`x + y + (xy)/100\`.`,
+        `**CP–MP Direct Ratio:** Connects Cost Price and Marked Price directly when both Discount % (\`D\`) and Profit % (\`P\`) are given.`,
+      ],
+      keyPointsHi: [
+        `**प्रमुख भिन्न मान:** \`1/3 = 33.33%\`, \`1/6 = 16.66%\`, \`1/7 = 14.28%\`, \`1/8 = 12.5%\`, \`1/9 = 11.11%\`, \`1/12 = 8.33%\` सीधे याद रखें।`,
+        `**आधार मूल्य नियम:** लाभ/हानि % हमेशा **क्रय मूल्य (CP)** पर और छूट % हमेशा **अंकित मूल्य (MP)** पर निकाली जाती है।`,
+        `**क्रमिक परिवर्तन:** दो लगातार परिवर्तन \`x%\` और \`y%\` का कुल प्रभाव \`x + y + (xy)/100\` होता है।`,
+        `**CP व MP का सीधा अनुपात:** जब छूट % (\`D\`) और लाभ % (\`P\`) दोनों दिए हों, तो बिना \`SP\` निकाले सीधा अनुपात लगाएं।`,
+      ],
+      formulasEn: `\`\`\`text
+• Profit % = [(SP − CP) / CP] × 100
+• Successive % Change = x + y + (x · y) / 100
+• CP : MP = (100 − Discount%) : (100 + Profit%)
+• Simple Interest (SI) = (P × R × T) / 100
+• 2-Year (CI − SI) Difference = P × (R / 100)²
+\`\`\``,
+      formulasHi: `\`\`\`text
+• लाभ % = [(विक्रय मूल्य − क्रय मूल्य) / क्रय मूल्य] × 100
+• क्रमिक % परिवर्तन = x + y + (x · y) / 100
+• CP : MP = (100 − छूट%) : (100 + लाभ%)
+• साधारण ब्याज (SI) = (मूलधन × दर × समय) / 100
+• 2 वर्ष (CI − SI) अंतर = मूलधन × (दर / 100)²
+\`\`\``,
+      exampleEn: `**Solved Example:** A trader marks an item \`25%\` above CP and allows \`12%\` discount. Find net profit %.\n1. Apply successive change: \`+25 + (-12) + (25 × -12)/100 = 13 - 3 = +10%\` profit.\n2. Ratio check: \`CP = 100 ⇒ MP = 125 ⇒ SP = 125 × 0.88 = 110\` (**10% profit**).`,
+      exampleHi: `**हल उदाहरण:** एक दुकानदार लागत से \`25%\` अधिक अंकित करता है और \`12%\` छूट देता है। शुद्ध लाभ % बताएं।\n1. क्रमिक सूत्र: \`+25 - 12 - (25 × 12)/100 = 13 - 3 = 10%\` लाभ।\n2. मान जांच: \`CP = 100 ⇒ MP = 125 ⇒ SP = 125 × 0.88 = 110\` (**10% लाभ**)।`,
+      tricksEn: [
+        `**100-Unit Base Method:** Assume \`CP = 100\` whenever exact rupee values are not needed—all percentage steps turn into simple addition/subtraction.`,
+        `**Equal % Up & Down:** Increasing by \`x%\` and decreasing by \`x%\` ALWAYS gives a net loss of \`(x² / 100)%\`.`,
+        seed.trickEn,
+      ],
+      tricksHi: [
+        `**100 मानकर हल:** जहाँ वास्तविक राशि न पूछी हो, वहाँ \`CP = 100\` मानें—सारे प्रतिशत सीधे जुड़ते-घटते हैं।`,
+        `**समान % वृद्धि व कमी:** \`x%\` बढ़ाकर \`x%\` घटाने पर हमेशा \`(x² / 100)%\` की हानि होती है।`,
+        seed.trickHi,
+      ],
+      practiceEn: [
+        `**Q1.** If \`A\`'s salary is \`25%\` more than \`B\`, by what % is \`B\`'s salary less than \`A\`? **Ans:** \`(25 / 125) × 100 = 20%\`.`,
+        `**Q2.** Find the single discount equivalent to \`20%\` and \`10%\`. **Ans:** \`20 + 10 - (200/100) = 28%\`.`,
+        `**Q3 (PYQ):** On selling an article for \`₹720\`, a seller loses \`10%\`. At what price should he sell for \`20%\` profit? **Ans:** \`720 × (120 / 90) = ₹960\`.`,
+      ],
+      practiceHi: [
+        `**प्रश्न 1.** यदि \`A\` की आय \`B\` से \`25%\` अधिक है, तो \`B\` की आय \`A\` से कितने % कम है? **उत्तर:** \`(25 / 125) × 100 = 20%\`।`,
+        `**प्रश्न 2.** \`20%\` और \`10%\` की दो क्रमिक छूट के बराबर एकल छूट कितनी होगी? **उत्तर:** \`20 + 10 - 2 = 28%\`।`,
+        `**प्रश्न 3 (PYQ):** \`₹720\` में बेचने पर \`10%\` हानि होती है। \`20%\` लाभ के लिए विक्रय मूल्य क्या हो? **उत्तर:** \`720 × (120 / 90) = ₹960\`।`,
+      ],
+    };
+  }
+
+  // 2. Computer Science / Coding / AI / Data topics
+  if (
+    /btech-cse|btech-it|btech-aids|swe|data-analyst|ai-ml|cyber|gate/.test(seed.id) ||
+    /arrays|trees|graphs|dynamic programming|sql|dbms|operating system|python|machine learning|neural|networks|oop|docker|rest api|security/.test(
+      lower
+    )
+  ) {
+    const isSql = /sql|dbms|normalization/.test(lower);
+    const isOs = /operating system|deadlock|scheduling|virtual memory/.test(lower);
+    const isAi = /python|numpy|pandas|regression|machine learning|neural|clustering|ai/.test(lower);
+
+    const codeSnippet = isSql
+      ? `\`\`\`sql
+-- Example: Top salaried employees per department
+SELECT d.dept_name, e.name, e.salary
+FROM employees e
+INNER JOIN departments d ON e.dept_id = d.id
+WHERE e.salary > (
+  SELECT AVG(salary) FROM employees WHERE dept_id = e.dept_id
+)
+ORDER BY e.salary DESC;
+\`\`\``
+      : isOs
+      ? `\`\`\`text
+• Turnaround Time (TAT) = Completion Time (CT) − Arrival Time (AT)
+• Waiting Time (WT)     = Turnaround Time (TAT) − Burst Time (BT)
+• Deadlock 4 Coffman Conditions:
+  1. Mutual Exclusion   2. Hold & Wait
+  3. No Preemption      4. Circular Wait
+• Effective Access Time (TLB): h·(t_tlb + t_mem) + (1−h)·(t_tlb + 2·t_mem)
+\`\`\``
+      : isAi
+      ? `\`\`\`python
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import accuracy_score
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+model = LogisticRegression(max_iter=1000).fit(X_train, y_train)
+print("Accuracy:", accuracy_score(y_test, model.predict(X_test)))
+\`\`\``
+      : `\`\`\`python
+# Binary Search / Optimal Subproblem Pattern — O(log n) Time, O(1) Space
+def binary_search(arr, target):
+    low, high = 0, len(arr) - 1
+    while low <= high:
+        mid = low + (high - low) // 2
+        if arr[mid] == target:
+            return mid
+        if arr[mid] < target:
+            low = mid + 1
+        else:
+            high = mid - 1
+    return -1
+\`\`\``;
+
+    return {
+      introEn: `**${enTopic}** is a core engineering & technical interview pillar in **${seed.enTitle}**. Both university semester exams and coding rounds test how clearly you connect theory, complexity trade-offs, and practical implementation.`,
+      introHi: `**${hiTopic}** **${seed.hiTitle}** का एक मुख्य तकनीकी व प्लेसमेंट विषय है। सेमेस्टर परीक्षा और कोडिंग इंटरव्यू दोनों में सिद्धांत, टाइम-कॉम्प्लेक्सिटी और व्यावहारिक कोड समझ की जांच की जाती है।`,
+      keyPointsEn: [
+        `**Core Architecture & Invariant:** Identify the fundamental data flow, state transitions, and constraints governing **${enTopic}** before writing code or solving numericals.`,
+        `**Time vs. Space Trade-off:** Always evaluate Big-O best, average, and worst cases (\`O(1)\`, \`O(log n)\`, \`O(n)\`, \`O(n log n)\`) and auxiliary memory overhead.`,
+        `**Edge Cases & Failure Modes:** Check empty inputs, null pointers, duplicate keys, concurrency race conditions, or boundary limits before finalizing.`,
+        `**Real-World System Link:** Connect **${enTopic}** to production usage (indexing, caching, scheduling, API reliability, or model generalization).`,
+      ],
+      keyPointsHi: [
+        `**मूल संरचना व नियम:** कोड लिखने या प्रश्न हल करने से पहले **${hiTopic}** के डेटा प्रवाह, स्टेट परिवर्तन और सीमा शर्तों को समझें।`,
+        `**समय बनाम मेमोरी जटिलता:** हर एल्गोरिदम या क्वेरी की \`O(1)\`, \`O(log n)\`, \`O(n)\` और \`O(n log n)\` जटिलता का विश्लेषण करें।`,
+        `**एज केस व त्रुटि जांच:** खाली इनपुट, डुप्लिकेट मान, कॉन्करेंसी और सीमा मानों की जांच अवश्य करें।`,
+        `**वास्तविक सिस्टम उपयोग:** इंडेक्सिंग, कैशिंग, शेड्यूलिंग या मॉडल सटीकता से इसे जोड़कर याद रखें।`,
+      ],
+      formulasEn: codeSnippet,
+      formulasHi: codeSnippet,
+      exampleEn: `**Walkthrough (${enTopic}):** Trace a small 4-element or 3-row sample input step-by-step on paper first, verify loop invariants or query output at each step, and then generalize.`,
+      exampleHi: `**उदाहरण अभ्यास (${hiTopic}):** पहले 4 तत्वों या 3 पंक्तियों के छोटे इनपुट पर कॉपी में ड्राई-रन करें, प्रत्येक चरण का आउटपुट जांचें और फिर नियम सामान्यीकृत करें।`,
+      tricksEn: [
+        `**Interview Dry-Run Rule:** Speak constraints aloud (\`n ≤ 10⁵\` ⇒ aim for \`O(n log n)\` or \`O(n)\`, never \`O(n²)\`) before coding.`,
+        `**GATE / MCQ Check:** Verify boundary values (\`n = 0, 1, 2\`) directly against options to rule out off-by-one formulas.`,
+        seed.trickEn,
+      ],
+      tricksHi: [
+        `**इंटरव्यू ड्राई-रन नियम:** कोड लिखने से पहले इनपुट सीमा (\`n ≤ 10⁵\` ⇒ \`O(n log n)\` या \`O(n)\`) स्पष्ट करें।`,
+        `**MCQ सीमा जांच:** \`n = 0, 1, 2\` रखकर सूत्र विकल्पों को सेकंडों में सत्यापित करें।`,
+        seed.trickHi,
+      ],
+      practiceEn: [
+        `**Q1.** What is the worst-case time complexity difference between linear scan and optimized indexing/hashing in **${enTopic}**? **Ans:** \`O(n)\` vs \`O(1)\` / \`O(log n)\`.`,
+        `**Q2.** Name two edge cases you must test when implementing **${enTopic}**. **Ans:** Empty/single-element input and duplicate/boundary values.`,
+        `**Q3 (PYQ):** In **${seed.enTitle}**, why do interviewers ask about trade-offs in **${enTopic}**? **Ans:** To test memory vs latency optimization under scale.`,
+      ],
+      practiceHi: [
+        `**प्रश्न 1.** **${hiTopic}** में लीनियर स्कैन और ऑप्टिमाइज़्ड इंडेक्सिंग/हैशिंग की वर्स्ट-केस जटिलता में क्या अंतर है? **उत्तर:** \`O(n)\` बनाम \`O(1)\` या \`O(log n)\`।`,
+        `**प्रश्न 2.** इसे लागू करते समय किन दो एज केस की जांच अनिवार्य है? **उत्तर:** खाली/एकल इनपुट और डुप्लिकेट/सीमा मान।`,
+        `**प्रश्न 3 (PYQ):** बड़े सिस्टम में टाइम बनाम मेमोरी ट्रेड-ऑफ क्यों महत्वपूर्ण है? **उत्तर:** कम लेटेंसी और सीमित RAM के संतुलन के लिए।`,
+      ],
+    };
+  }
+
+  // 3. Physics / Chemistry / Engineering Core (PCM, ECE, EE, ME, CE, Chem, Aero, Auto)
+  if (/pcm|ece|ee|me|ce|chem|aero|auto|physics|chemistry/.test(lower)) {
+    return {
+      introEn: `**${enTopic}** forms a high-yield conceptual and numerical module in **${seed.enTitle}**. Clear mastery of governing laws, SI units, vector directions, and sign conventions turns multi-step numericals into easy marks.`,
+      introHi: `**${hiTopic}** **${seed.hiTitle}** का एक अत्यंत महत्वपूर्ण सैद्धांतिक व आंकिक अध्याय है। नियम, SI मात्रक, दिशा और चिह्न परिपाटी स्पष्ट होने पर कठिन न्यूमेरिकल भी आसानी से हल हो जाते हैं।`,
+      keyPointsEn: [
+        `**Physical Law & Assumptions:** State the exact governing law for **${enTopic}** along with ideal assumptions (steady state, frictionless, linear, or point-charge limit).`,
+        `**Sign Convention & Vector Direction:** Always fix a coordinate axis before substituting magnitudes so negative signs never get flipped.`,
+        `**Dimensional Consistency:** Every valid derived formula must match **MLT** dimensions on both LHS and RHS.`,
+        `**Graph & Slope Interpretation:** Know what the **slope** (\`dy/dx\`) and **area under the curve** (\`∫y dx\`) represent physically.`,
+      ],
+      keyPointsHi: [
+        `**मुख्य नियम व शर्तें:** **${hiTopic}** का सिद्धांत और उसकी आदर्श शर्तें (स्थिर अवस्था, घर्षणरहित, रैखिक सीमा) स्पष्ट समझें।`,
+        `**चिह्न व दिशा परिपाटी:** मान रखने से पहले अक्ष की दिशा तय करें ताकि धनात्मक/ऋणात्मक चिह्न की गलती न हो।`,
+        `**विमीय शुद्धता (MLT):** हर सही सूत्र के दोनों पक्षों की विमाएं समान होनी चाहिए।`,
+        `**ग्राफ की ढाल व क्षेत्रफल:** वक्र की ढाल (\`dy/dx\`) और नीचे का क्षेत्रफल (\`∫y dx\`) किस भौतिक राशि को दर्शाता है, यह याद रखें।`,
+      ],
+      formulasEn: `\`\`\`text
+• Step 1: Convert all given values to standard SI units (m, kg, s, A, K, mol)
+• Step 2: Check Dimensional Formula [Mᵃ Lᵇ Tᶜ] before selecting an MCQ option
+• Step 3: Apply Conservation Law (Energy / Momentum / Charge / Mass)
+• Proportionality Check: Notice direct (∝ x) vs inverse-square (∝ 1/r²) scaling
+\`\`\``,
+      formulasHi: `\`\`\`text
+• चरण 1: सभी मानों को मानक SI इकाइयों (m, kg, s, A, K, mol) में बदलें
+• चरण 2: MCQ विकल्प चुनने से पहले विमीय सूत्र [Mᵃ Lᵇ Tᶜ] की जांच करें
+• चरण 3: संरक्षण नियम (ऊर्जा / संवेग / आवेश / द्रव्यमान) लागू करें
+• आनुपातिकता जांच: सीधा (∝ x) बनाम व्युत्क्रम-वर्ग (∝ 1/r²) संबंध देखें
+\`\`\``,
+      exampleEn: `**Solved Numerical Strategy (${enTopic}):** Write given data with SI units → draw a free-body or circuit diagram → apply the primary conservation equation → verify limiting case (\`x → 0\` or \`∞\`).`,
+      exampleHi: `**आंकिक हल विधि (${hiTopic}):** दिए गए मान SI इकाई में लिखें → सरल आरेख बनाएं → मुख्य संरक्षण समीकरण लगाएं → सीमा मान (\`x → 0\` या \`∞\`) से उत्तर की पुष्टि करें।`,
+      tricksEn: [
+        `**Dimensional Elimination:** Test units of every MCQ option—usually 2 options fail dimensional analysis immediately.`,
+        `**Limiting Case Check:** Plug \`θ = 0°\` or \`90°\` or \`r → ∞\` into symbolic formulas to pick the true expression without full derivation.`,
+        seed.trickEn,
+      ],
+      tricksHi: [
+        `**विमा परीक्षण ट्रिक:** विकल्पों के मात्रक जांचें—प्रायः 2 गलत विकल्प तुरंत बाहर हो जाते हैं।`,
+        `**सीमा मान विधि:** \`θ = 0°\`, \`90°\` या \`r → ∞\` रखकर सही सूत्र विकल्प चुनें।`,
+        seed.trickHi,
+      ],
+      practiceEn: [
+        `**Q1.** If a governing distance \`r\` is doubled in an inverse-square law within **${enTopic}**, by what factor does intensity change? **Ans:** Becomes \`1/4\` times.`,
+        `**Q2.** Why must all quantities be converted to SI units before substitution? **Ans:** To prevent \`10³\` or \`10⁻²\` scaling errors in constants.`,
+        `**Q3 (PYQ):** What does dimensional analysis confirm even without knowing dimensionless constants? **Ans:** Correct power dependence of variables.`,
+      ],
+      practiceHi: [
+        `**प्रश्न 1.** व्युत्क्रम-वर्ग नियम में दूरी \`r\` दोगुनी करने पर तीव्रता कितनी हो जाएगी? **उत्तर:** \`1/4\` गुना।`,
+        `**प्रश्न 2.** सूत्र में मान रखने से पहले SI इकाई में बदलना क्यों आवश्यक है? **उत्तर:** ताकि स्थिरांकों के साथ \`10³\` या \`10⁻²\` की त्रुटि न हो।`,
+        `**प्रश्न 3 (PYQ):** विमीय विश्लेषण से क्या सत्यापित होता है? **उत्तर:** राशियों की सही घात निर्भरता।`,
+      ],
+    };
+  }
+
+  // 4. General Studies, Biology, Commerce, Arts, Govt Theory, Defence & Career Non-Code
+  return {
+    introEn: `**${enTopic}** is an essential scoring chapter in **${seed.enTitle}**. Questions from this module test conceptual accuracy, factual timelines/classifications, and practical application rather than rote memorization.`,
+    introHi: `**${hiTopic}** **${seed.hiTitle}** का एक उच्च-अंकदायी अध्याय है। इस भाग से अवधारणा की स्पष्टता, प्रमुख तथ्यों/वर्गीकरण और व्यावहारिक समझ पर आधारित प्रश्न पूछे जाते हैं।`,
+    keyPointsEn: [
+      `**Core Framework:** Understand the primary definition, scope, and exam weightage of **${enTopic}** in ${seed.enTitle}.`,
+      `**Key Classifications & Rules:** Break **${enTopic}** into structured sub-types, standard exceptions, and cause-effect links for rapid recall.`,
+      `**High-Frequency Comparisons:** Distinguish commonly confused terms, pairs, or articles that examiners use as distractor options.`,
+      `**Applied Exam Focus:** Pair every rule in **${enTopic}** with at least one solved PYQ so you recognize question phrasing instantly.`,
+    ],
+    keyPointsHi: [
+      `**मुख्य आधार:** ${seed.hiTitle} में **${hiTopic}** की परिभाषा, संरचना और परीक्षा में आने वाले प्रश्नों के पैटर्न को समझें।`,
+      `**प्रमुख वर्गीकरण व नियम:** इस विषय को छोटे उप-भागों, अपवादों और कारण-परिणाम संबंधों में बांटकर याद करें।`,
+      `**तुलनात्मक अंतर:** समान दिखने वाले शब्दों, धाराओं या नियमों के बीच का अंतर स्पष्ट रखें—परीक्षा में यही विकल्प भ्रमित करते हैं।`,
+      `**PYQ जुड़ाव:** प्रत्येक नियम के साथ कम से कम एक पिछले वर्ष का प्रश्न हल करें ताकि परीक्षा की भाषा तुरंत समझ आए।`,
+    ],
+    formulasEn: `\`\`\`text
+• 4-Step Revision Loop for ${enTopic}:
+  1. Core Definition & Scope
+  2. Top 3 Rules + Key Exceptions
+  3. Comparison Table (Avoid Confusion Pairs)
+  4. 5 Timed Previous Year Questions (PYQs)
+\`\`\``,
+    formulasHi: `\`\`\`text
+• ${hiTopic} के लिए 4-चरणीय रिवीजन सूत्र:
+  1. मुख्य परिभाषा व कार्यक्षेत्र
+  2. 3 प्रमुख नियम + महत्वपूर्ण अपवाद
+  3. भ्रम वाले शब्दों का तुलनात्मक चार्ट
+  4. समयबद्ध 5 पिछले वर्ष के प्रश्न (PYQ)
+\`\`\``,
+    exampleEn: `**Worked Application (${enTopic}):** Read the question stem carefully for qualifier words (**always, only, except, not**), match with the core rule of **${enTopic}**, and verify against the remaining options.`,
+    exampleHi: `**हल उदाहरण (${hiTopic}):** प्रश्न में **केवल, हमेशा, नहीं, सिवाय** जैसे मुख्य शब्दों को रेखांकित करें, **${hiTopic}** के मूल नियम से मिलान करें और सही विकल्प चुनें।`,
+    tricksEn: [
+      `**Extreme Word Alert:** In statement-based MCQs, statements with **"only / always / never"** are often exceptions—verify them carefully before marking.`,
+      `**Pair Elimination:** Eliminate two clearly incorrect pairs first, then decide between the closest two using exact definitions.`,
+      seed.trickEn,
+    ],
+    tricksHi: [
+        `**कथन-आधारित ट्रिक:** प्रश्न में **"केवल / हमेशा / कभी नहीं"** जैसे शब्दों वाले कथनों को अपवाद की दृष्टि से विशेष जांचें।`,
+      `**विकल्प उन्मूलन:** पहले 2 स्पष्ट गलत विकल्प हटाएं, फिर शेष 2 में सटीक परिभाषा लगाएं।`,
+      seed.trickHi,
+    ],
+    practiceEn: [
+      `**Q1.** Which element of **${enTopic}** is most frequently tested in **${seed.enTitle}**? **Ans:** Core rules, exceptions, and comparative distinctions.`,
+      `**Q2.** What should you inspect first in an assertion-reason or statement MCQ on **${enTopic}**? **Ans:** Check whether both statements are independently true before checking causal link.`,
+      `**Q3 (PYQ):** How can you improve accuracy above \`85%\` in **${enTopic}**? **Ans:** Revise highlighted exceptions and log wrong MCQs in the Mistake Notebook.`,
+    ],
+    practiceHi: [
+      `**प्रश्न 1.** **${seed.hiTitle}** में **${hiTopic}** से सबसे अधिक क्या पूछा जाता है? **उत्तर:** मुख्य नियम, अपवाद और तुलनात्मक अंतर।`,
+      `**प्रश्न 2.** कथन-कारण वाले प्रश्न में सबसे पहले क्या जांचें? **उत्तर:** पहले दोनों कथनों की स्वतंत्र सत्यता जांचें, फिर कारण संबंध देखें।`,
+      `**प्रश्न 3 (PYQ):** इस अध्याय में \`85%+\` सटीकता कैसे प्राप्त करें? **उत्तर:** मुख्य अपवाद दोहराएं और गलत हुए प्रश्नों को मिस्टेक नोटबुक में दर्ज करें।`,
+    ],
+  };
+}
+
 function buildTenLectures(seed: CourseSeed): LectureItem[] {
   const pool =
     seed.videoIds.length > 0 ? seed.videoIds : VERIFIED_STREAM_VIDEOS.dsssb;
@@ -104,6 +430,7 @@ function buildTenLectures(seed: CourseSeed): LectureItem[] {
   return seed.modulePairs.slice(0, 10).map(([enTopic, hiTopic], idx) => {
     const num = idx + 1;
     const vid = pool[idx % pool.length];
+    const rich = buildTopicSpecificNotes(seed, enTopic, hiTopic, num);
 
     return {
       id: `${seed.id}-lec-${num}`,
@@ -115,36 +442,44 @@ function buildTenLectures(seed: CourseSeed): LectureItem[] {
       duration: `${32 + (idx % 5) * 6} min`,
       videoId: vid,
       playlistTopic: `${seed.playlistTopic} ${enTopic}`,
+      introduction: {
+        en: rich.introEn,
+        hi: rich.introHi,
+      },
       keyPoints: {
-        en: [
-          `Core framework and exam weightage of "${enTopic}" in ${seed.enTitle}.`,
-          `Step-by-step concept clarity with standard definitions, units, and key rules.`,
-          `Solve 10 targeted practice questions and avoid common MCQ option traps.`,
-        ],
-        hi: [
-          `${seed.hiTitle} में "${hiTopic}" के मुख्य सिद्धांत एवं परीक्षा भार को समझें।`,
-          `मानक परिभाषाओं, इकाइयों और प्रमुख नियमों के साथ क्रमबद्ध अवधारणा स्पष्ट करें।`,
-          `10 चुनिंदा अभ्यास प्रश्न हल करें और सामान्य विकल्प-गलतियों से बचें।`,
-        ],
+        en: rich.keyPointsEn,
+        hi: rich.keyPointsHi,
+      },
+      formulasOrCode: {
+        en: rich.formulasEn,
+        hi: rich.formulasHi,
       },
       simpleExample: {
-        en: `Solved Example (${enTopic}): Start by listing given data, apply the primary rule for ${enTopic}, convert into consistent units, and cross-check with options.`,
-        hi: `सरल उदाहरण (${hiTopic}): पहले दिया गया डेटा लिखें, ${hiTopic} का मुख्य नियम लगाएं, समान इकाई में बदलें और विकल्प से जाँच करें।`,
+        en: rich.exampleEn,
+        hi: rich.exampleHi,
+      },
+      examTricks: {
+        en: rich.tricksEn,
+        hi: rich.tricksHi,
+      },
+      practiceQuestions: {
+        en: rich.practiceEn,
+        hi: rich.practiceHi,
       },
       pyq: {
-        en: `PYQ (${seed.enTitle} · Module ${num}): Which foundational principle in "${enTopic}" is tested most frequently? Answer: Identify invariant conditions first, apply standard formula/rule, and verify boundary limits.`,
-        hi: `पिछला प्रश्न (PYQ · ${seed.hiTitle} लेक्चर ${num}): "${hiTopic}" से परीक्षा में बार-बार कौन-सा सिद्धांत पूछा जाता है? उत्तर: पहले स्थिर शर्त पहचानें, मानक सूत्र/नियम लगाएं और सीमा मान जाँचें।`,
+        en: rich.practiceEn[2] || rich.practiceEn[0],
+        hi: rich.practiceHi[2] || rich.practiceHi[0],
       },
       handwrittenPoints: {
         en: [
-          `L${num} Focus: ${enTopic} — high-yield revision sheet`,
-          `Write 3 core definitions + 2 exceptions in margin`,
-          `Solve 5 PYQs before moving to Lecture ${Math.min(10, num + 1)}`,
+          `**Intro:** ${enTopic} — high-yield module #${num} for ${seed.enTitle}.`,
+          ...rich.keyPointsEn.slice(0, 3),
+          `**Revision Habit:** Re-solve 5 PYQs after 24 hrs for permanent memory.`,
         ],
         hi: [
-          `लेक्चर ${num} मुख्य बिंदु: ${hiTopic} — त्वरित रिवीजन शीट`,
-          `मार्जिन में 3 मुख्य परिभाषाएं और 2 अपवाद नोट करें`,
-          `लेक्चर ${Math.min(10, num + 1)} से पहले 5 पिछले वर्ष के प्रश्न हल करें`,
+          `**परिचय:** ${hiTopic} — ${seed.hiTitle} का महत्वपूर्ण मॉड्यूल #${num}।`,
+          ...rich.keyPointsHi.slice(0, 3),
+          `**रिवीजन नियम:** पक्की याददाश्त के लिए 24 घंटे बाद 5 PYQ पुनः हल करें।`,
         ],
       },
       formulaOrTrick: {

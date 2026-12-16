@@ -6,7 +6,7 @@
     --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
     --font-sans: 'DM Sans', 'Noto Sans Devanagari', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
-    --font-hand: 'Kalam', 'Noto Sans Devanagari', cursive;
+    --font-hand: 'Caveat', 'Kalam', 'Noto Sans Devanagari', cursive;
   }
 
   body {
@@ -28,16 +28,121 @@
 }
 
 .notebook-paper {
+  position: relative;
+  background-color: #fffdf5;
   background-image:
-    linear-gradient(90deg, transparent 3.25rem, rgba(239, 68, 68, 0.28) 3.25rem, rgba(239, 68, 68, 0.28) 3.35rem, transparent 3.35rem),
-    repeating-linear-gradient(to bottom, transparent, transparent 2.1rem, rgba(99, 102, 241, 0.14) 2.1rem, rgba(99, 102, 241, 0.14) 2.18rem);
-  background-size: 100% 100%, 100% 2.18rem;
+    linear-gradient(
+      90deg,
+      transparent 2.5rem,
+      rgba(239, 68, 68, 0.34) 2.5rem,
+      rgba(239, 68, 68, 0.34) 2.58rem,
+      transparent 2.58rem,
+      transparent 2.75rem,
+      rgba(239, 68, 68, 0.2) 2.75rem,
+      rgba(239, 68, 68, 0.2) 2.82rem,
+      transparent 2.82rem
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 1.94rem,
+      rgba(99, 102, 241, 0.16) 1.94rem,
+      rgba(99, 102, 241, 0.16) 2rem
+    );
+  background-size: 100% 100%, 100% 2rem;
+  box-shadow: 0 4px 18px rgba(49, 46, 129, 0.06);
+}
+
+@media (min-width: 640px) {
+  .notebook-paper {
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent 3.5rem,
+        rgba(239, 68, 68, 0.36) 3.5rem,
+        rgba(239, 68, 68, 0.36) 3.6rem,
+        transparent 3.6rem,
+        transparent 3.8rem,
+        rgba(239, 68, 68, 0.22) 3.8rem,
+        rgba(239, 68, 68, 0.22) 3.88rem,
+        transparent 3.88rem
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 1.94rem,
+        rgba(99, 102, 241, 0.16) 1.94rem,
+        rgba(99, 102, 241, 0.16) 2rem
+      );
+  }
 }
 
 .dark .notebook-paper {
+  background-color: #111827;
   background-image:
-    linear-gradient(90deg, transparent 3.25rem, rgba(248, 113, 113, 0.25) 3.25rem, rgba(248, 113, 113, 0.25) 3.35rem, transparent 3.35rem),
-    repeating-linear-gradient(to bottom, transparent, transparent 2.1rem, rgba(129, 140, 248, 0.14) 2.1rem, rgba(129, 140, 248, 0.14) 2.18rem);
+    linear-gradient(
+      90deg,
+      transparent 2.5rem,
+      rgba(248, 113, 113, 0.28) 2.5rem,
+      rgba(248, 113, 113, 0.28) 2.58rem,
+      transparent 2.58rem,
+      transparent 2.75rem,
+      rgba(248, 113, 113, 0.16) 2.75rem,
+      rgba(248, 113, 113, 0.16) 2.82rem,
+      transparent 2.82rem
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 1.94rem,
+      rgba(129, 140, 248, 0.14) 1.94rem,
+      rgba(129, 140, 248, 0.14) 2rem
+    );
+  box-shadow: none;
+}
+
+@media (min-width: 640px) {
+  .dark .notebook-paper {
+    background-image:
+      linear-gradient(
+        90deg,
+        transparent 3.5rem,
+        rgba(248, 113, 113, 0.28) 3.5rem,
+        rgba(248, 113, 113, 0.28) 3.6rem,
+        transparent 3.6rem,
+        transparent 3.8rem,
+        rgba(248, 113, 113, 0.16) 3.8rem,
+        rgba(248, 113, 113, 0.16) 3.88rem,
+        transparent 3.88rem
+      ),
+      repeating-linear-gradient(
+        to bottom,
+        transparent 0,
+        transparent 1.94rem,
+        rgba(129, 140, 248, 0.14) 1.94rem,
+        rgba(129, 140, 248, 0.14) 2rem
+      );
+  }
+}
+
+.ink-highlight-yellow {
+  background: linear-gradient(104deg, rgba(254, 240, 138, 0.72) 0%, rgba(253, 224, 71, 0.55) 100%);
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.2rem;
+}
+
+.dark .ink-highlight-yellow {
+  background: rgba(234, 179, 8, 0.24);
+}
+
+.ink-highlight-green {
+  background: linear-gradient(104deg, rgba(167, 243, 208, 0.72) 0%, rgba(110, 231, 183, 0.5) 100%);
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.2rem;
+}
+
+.dark .ink-highlight-green {
+  background: rgba(16, 185, 129, 0.22);
 }
 
 @media print {
